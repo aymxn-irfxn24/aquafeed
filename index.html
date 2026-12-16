@@ -1,0 +1,2068 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1726">
+  <title>AquaFeed | Smart Creature Feeder</title>
+  <style>
+/* AquaFeed 2.0 design: deep ocean palette, soft depth, clear feedback states */
+*{box-sizing:border-box}
+:root{
+  color-scheme:dark;
+  --bg:#071320;--panel:#0f2236;--panel-2:#132b44;--line:#264666;--line-soft:#1e3a57;
+  --text:#eef6ff;--muted:#9bb4cc;--accent:#38bdf8;--accent-strong:#0ea5e9;--warm:#fb923c;
+  --ok:#22c55e;--warn:#f59e0b;--bad:#f87171;--radius:16px;
+}
+body{
+  margin:0;min-height:100vh;color:var(--text);line-height:1.5;
+  font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  background:radial-gradient(1100px 560px at 50% -12%,#15395d 0%,transparent 62%),var(--bg);
+}
+
+/* Header and navigation */
+header{
+  background:linear-gradient(135deg,#143558 0%,#0c2034 100%);padding:20px 26px;
+  display:flex;align-items:center;justify-content:space-between;gap:14px;
+  border-bottom:1px solid var(--line-soft);box-shadow:0 10px 30px rgba(0,0,0,.28);
+}
+header h1{color:var(--accent);margin:0;font-size:28px;letter-spacing:.2px}
+header p{color:var(--muted);margin:2px 0 0}
+.status{padding:8px 14px;border-radius:999px;font-size:13px;font-weight:700;white-space:nowrap;border:1px solid transparent}
+.online{background:rgba(34,197,94,.14);color:#86efac;border-color:rgba(34,197,94,.4)}
+.offline{background:rgba(245,158,11,.13);color:#fde68a;border-color:rgba(245,158,11,.35)}
+nav{
+  background:rgba(14,32,54,.88);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  padding:10px 12px;display:flex;gap:8px;flex-wrap:wrap;justify-content:center;
+  position:sticky;top:0;z-index:5;border-bottom:1px solid var(--line-soft);
+}
+nav button{background:transparent;color:var(--muted);border:1px solid transparent;padding:9px 14px;font-size:14px}
+nav button:hover{color:var(--text);background:#1a3553;transform:none}
+nav button.current{color:#062236;background:linear-gradient(135deg,#7dd3fc,#38bdf8);box-shadow:0 6px 18px rgba(56,189,248,.28)}
+
+/* Buttons and inputs */
+button{
+  border:0;padding:11px 16px;border-radius:10px;cursor:pointer;font-weight:700;font-size:14px;
+  color:#fff;background:#243f5e;font-family:inherit;
+  transition:filter .18s ease,transform .18s ease,box-shadow .18s ease,background .18s ease;
+}
+button:hover{filter:brightness(1.12);transform:translateY(-1px)}
+button:active{transform:translateY(0)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.primary{background:linear-gradient(135deg,#0ea5e9,#0369a1);width:100%;margin-top:14px;box-shadow:0 8px 22px rgba(14,165,233,.25)}
+.secondary{background:#2a4664;margin-top:10px}
+
+/* Page layout and cards */
+main{max-width:1100px;margin:auto;padding:26px 20px 44px}
+.page{display:none}
+.page.active{display:block;animation:pageIn .28s ease both}
+@keyframes pageIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+h2{font-size:26px;margin:4px 0 14px;letter-spacing:.2px}
+.card{
+  background:linear-gradient(180deg,var(--panel-2),var(--panel));border:1px solid var(--line);
+  border-radius:var(--radius);padding:22px;margin:18px 0;min-width:0;
+  box-shadow:0 12px 32px rgba(0,0,0,.24);
+}
+.card h3,.preview-panel h3{color:#7dd3fc;margin-top:0;font-size:18px}
+.card[hidden]{display:none}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.stats .card{margin:0}
+.stats .card p{font-size:20px;font-weight:700;margin:2px 0 0}
+
+label{display:block;margin-top:16px;margin-bottom:7px;color:#c3d5e6;font-size:14px;font-weight:600}
+input,select,textarea{
+  width:100%;padding:12px 14px;background:#091a2c;border:1px solid #37587d;color:var(--text);
+  border-radius:10px;font:inherit;transition:border-color .15s ease,box-shadow .15s ease;
+}
+input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(56,189,248,.18);outline:none}
+textarea{resize:vertical;min-height:82px}
+input[type=color]{height:46px;padding:5px}
+input[type=range]{accent-color:var(--accent)}
+
+/* Food lists, chips and messages */
+.food-list{display:grid;gap:8px;margin-top:10px}
+.food-option,.food-choice{
+  padding:12px 14px;background:rgba(56,189,248,.06);border:1px solid var(--line-soft);
+  border-radius:10px;display:flex;align-items:center;gap:10px;
+}
+.food-choice{justify-content:space-between}
+.food-option input,.food-choice input{width:auto;margin:0;accent-color:var(--accent)}
+.food-choice label{margin:0;flex:1}
+.food-option.out{opacity:.55}
+.food-option.low{border-color:rgba(245,158,11,.45);background:rgba(245,158,11,.07)}
+.food-option .chip-name{flex:1;min-width:0}
+.food-option .chip-stock{color:var(--muted);white-space:nowrap;font-size:13px}
+.food-option .chip-stock.low{color:#fcd34d;font-weight:700}
+.message{
+  padding:14px 16px;background:rgba(56,189,248,.08);border:1px solid rgba(56,189,248,.2);
+  margin-top:16px;border-radius:10px;line-height:1.55;
+}
+.notice{
+  padding:14px 16px;background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.35);
+  color:#fde68a;border-radius:10px;margin:16px 0;line-height:1.55;
+}
+.item{background:rgba(56,189,248,.06);border:1px solid var(--line-soft);padding:14px 16px;border-radius:12px;margin:10px 0}
+.item small,.small-note{color:var(--muted);line-height:1.5;display:block}
+.item button{margin-top:10px}
+.item.low{border-color:rgba(245,158,11,.5);background:linear-gradient(90deg,rgba(245,158,11,.12),rgba(245,158,11,.02))}
+.warn-tag{
+  display:inline-block;margin-left:8px;padding:2px 9px;border-radius:999px;vertical-align:middle;
+  background:rgba(245,158,11,.18);color:#fcd34d;font-size:12px;font-weight:700;border:1px solid rgba(245,158,11,.45);
+}
+.empty-state{color:var(--muted);padding:16px;background:rgba(56,189,248,.05);border:1px dashed #2a4a6b;border-radius:10px;text-align:center}
+.inventory-item small{margin:4px 0 2px;line-height:1.4}
+
+/* Dashboard intro */
+.project-intro p,.project-intro li{line-height:1.65}
+.project-intro ul{padding-left:22px}
+.flow{
+  display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px;
+  margin:18px 0;padding:18px;background:rgba(7,19,32,.6);border:1px dashed #2c5378;border-radius:12px;
+}
+.flow span{
+  background:linear-gradient(135deg,#1e4a6e,#163a57);border:1px solid #3a6d95;border-radius:10px;
+  padding:10px 14px;font-size:13px;text-align:center;font-weight:600;
+}
+.flow b{color:var(--accent);font-size:13px}
+
+/* 3D viewers */
+.preview-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:18px 0}
+.preview-panel{min-width:0;background:#0a1a2c;border:1px solid #2a4a6b;border-radius:14px;padding:14px}
+.preview-panel h3{margin:2px 0 10px;font-size:16px}
+.viewer{
+  position:relative;width:100%;height:260px;overflow:hidden;border-radius:12px;
+  background:radial-gradient(ellipse at 50% 40%,#1f4f73 0%,#11293f 58%,#081624 100%);
+  box-shadow:inset 0 0 0 1px rgba(125,211,252,.12),inset 0 -40px 60px rgba(0,0,0,.25);
+}
+.viewer canvas{display:block;width:100%;height:100%}
+.custom-viewer{height:340px}
+.viewer-caption{color:var(--muted);font-size:13px;min-height:18px;line-height:1.45;margin:10px 2px 2px}
+.colour-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+
+/* Creature stage: viewer, badges, notifications and feed controls */
+.stage{min-width:0}
+.viewer-frame{position:relative}
+.stage-badges{
+  position:absolute;top:10px;left:10px;right:10px;display:flex;gap:6px;flex-wrap:wrap;
+  pointer-events:none;z-index:2;
+}
+.badge{
+  font-size:12px;font-weight:600;padding:5px 11px;border-radius:999px;line-height:1.2;
+  background:rgba(7,19,32,.75);border:1px solid #3a6d95;color:#bae6fd;backdrop-filter:blur(4px);
+}
+.sim-badge{color:#fde68a;border-color:#854d0e}
+.stage-toast{
+  position:absolute;left:10px;right:10px;bottom:10px;z-index:3;padding:12px 16px;border-radius:12px;
+  background:rgba(10,22,36,.95);border:1px solid #2f5b7c;box-shadow:0 14px 30px rgba(0,0,0,.45);
+  opacity:0;transform:translateY(10px);transition:opacity .25s ease,transform .25s ease;
+  pointer-events:none;line-height:1.4;
+}
+.stage-toast.show{opacity:1;transform:none}
+.stage-toast strong{display:block;font-size:15px;color:#f8fafc}
+.stage-toast small{display:block;margin-top:4px;color:#cbd5e1;font-size:12.5px}
+.stage-toast.success{background:rgba(20,83,45,.96);border-color:#22c55e}
+.stage-toast.success strong{color:#dcfce7}
+.stage-toast.error{background:rgba(69,10,10,.96);border-color:#f87171}
+.stage-toast.error strong{color:#fee2e2}
+.feed-bar{
+  margin-top:12px;padding:14px;display:grid;gap:12px;
+  background:linear-gradient(180deg,#10283f,#0b1d31);border:1px solid #2a4a6b;border-radius:12px;
+}
+.feed-head{display:flex;justify-content:space-between;align-items:baseline;gap:6px 10px;flex-wrap:wrap}
+.feed-head strong{color:#f0f9ff;font-size:16px}
+.feed-head small{color:var(--muted)}
+.lastfed{color:#7dd3fc!important;font-weight:600}
+.feed-controls{display:grid;grid-template-columns:minmax(0,1fr) 72px auto;gap:8px;align-items:stretch}
+.feed-controls select,.feed-controls input{padding:10px 12px;min-width:0}
+.feed-btn{
+  background:linear-gradient(135deg,#fb923c,#ea580c);box-shadow:0 8px 22px rgba(234,88,12,.35);
+  padding:10px 18px;white-space:nowrap;margin:0;letter-spacing:.3px;
+}
+.feed-btn:disabled{opacity:.45;cursor:not-allowed;filter:none;transform:none;box-shadow:none}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;margin:-1px;padding:0;border:0}
+
+/* Custom creatures */
+#customFishList .item button{margin-right:8px}
+
+/* Footer */
+footer{text-align:center;padding:26px;color:#7f97ae;font-size:13px;border-top:1px solid var(--line-soft)}
+
+/* Responsive */
+@media(max-width:820px){
+  .preview-grid{grid-template-columns:1fr}
+}
+@media(max-width:700px){
+  header{align-items:flex-start}
+  .stats{grid-template-columns:1fr}
+  nav button{flex:1 1 40%}
+  main{padding:14px}
+  .viewer{height:240px}
+  .custom-viewer{height:280px}
+}
+@media(max-width:420px){
+  header h1{font-size:23px}
+  header{padding:16px}
+  .colour-grid{grid-template-columns:1fr;gap:2px}
+  .card{padding:16px}
+  .flow{align-items:stretch}
+  .flow b{text-align:center}
+  .feed-controls{grid-template-columns:minmax(0,1fr) 64px}
+  .feed-btn{grid-column:1/-1}
+}
+@media(prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important}
+}
+.inventory-head{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+
+.colour-bar{
+  display:flex;align-items:center;flex-wrap:wrap;gap:10px 14px;margin-top:10px;
+  padding:10px 12px;background:rgba(56,189,248,.05);border:1px solid var(--line-soft);border-radius:12px;
+}
+.colour-bar label{margin:0;display:flex;align-items:center;gap:8px;color:#c3d5e6;font-size:13px;font-weight:600}
+.colour-bar input[type=color]{width:46px;height:34px;padding:2px;border-radius:8px;cursor:pointer}
+.colour-bar button{margin:0;padding:8px 12px;font-size:13px}
+
+.header-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+.sound-toggle{
+  margin:0;padding:8px 14px;border-radius:999px;font-size:13px;font-weight:700;color:#bae6fd;
+  background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.35);
+}
+.sound-toggle[aria-pressed="false"]{color:var(--muted);background:rgba(148,163,184,.1);border-color:rgba(148,163,184,.3)}
+
+</style>
+  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body>
+<header>
+  <div>
+    <h1>🐟 AquaFeed</h1>
+    <p>Smart Multi-Species Feeding System</p>
+  </div>
+  <div class="header-actions">
+    <button type="button" id="soundToggle" class="sound-toggle" aria-pressed="true">🔊 Sound on</button>
+    <span id="connectionStatus" class="status offline">Offline</span>
+  </div>
+</header>
+
+<nav aria-label="Main navigation">
+  <button data-page="dashboard" onclick="showPage('dashboard')">Dashboard</button>
+  <button data-page="feeding" onclick="showPage('feeding')">Feed Creatures</button>
+  <button data-page="inventory" onclick="showPage('inventory')">Food Storage</button>
+  <button data-page="creator" onclick="showPage('creator')">Creature Creator</button>
+  <button data-page="prehistoric" onclick="showPage('prehistoric')">Prehistoric World</button>
+  <button data-page="mythical" onclick="showPage('mythical')">Mythical Collection</button>
+</nav>
+
+<main>
+  <section id="dashboard" class="page active">
+    <h2>Welcome to AquaFeed</h2>
+    <p>Control your feeder and explore the 3D creature collection.</p>
+
+    <div class="card project-intro">
+      <h3>How the smart feeder works</h3>
+      <p>The ESP32 connects to the internet through Wi-Fi. The web dashboard sends feeding commands through MQTT. The ESP32 receives a command and controls a servo motor to open the food dispenser for a calibrated portion. With an internet connection and a reachable MQTT broker, the dashboard can send a feeding command while you are away from home.</p>
+      <div class="flow" aria-label="System flow">
+        <span>Web dashboard</span><b>→ MQTT →</b><span>ESP32 + Wi-Fi</span><b>→</b><span>Servo motor</span><b>→</b><span>Food dispenser</span>
+      </div>
+      <h3>Materials planned</h3>
+      <ul>
+        <li>OBO Play Kit</li>
+        <li>Servo motor</li>
+        <li>Cardboard for the feeder body</li>
+        <li>Connecting wires</li>
+        <li>Suitable battery / power supply</li>
+        <li>Wi-Fi connection and an MQTT broker</li>
+      </ul>
+      <p class="small-note">Every creature's FEED button sends a feed command to the feeder when MQTT is connected. The 3D models are visual only.</p>
+    </div>
+
+    <div class="stats">
+      <div class="card"><h3>MQTT</h3><p id="mqttInfo">Disconnected</p></div>
+      <div class="card"><h3>Food Inventory</h3><p id="foodCount">0 foods</p></div>
+      <div class="card"><h3>Saved Creatures</h3><p id="creatureCount">0</p></div>
+    </div>
+
+    <div class="card">
+      <h3>MQTT Connection</h3>
+      <label for="broker">Secure MQTT WebSocket broker URL</label>
+      <input id="broker" placeholder="wss://your-broker:8884/mqtt" autocomplete="url">
+      <label for="username">MQTT username (if required)</label>
+      <input id="username" placeholder="MQTT username" autocomplete="username">
+      <label for="password">MQTT password (if required)</label>
+      <input id="password" type="password" placeholder="MQTT password" autocomplete="current-password">
+      <label for="topic">Command topic</label>
+      <input id="topic" value="aquafeed/feeder/command">
+      <button class="primary" onclick="connectMQTT()">Connect to ESP32</button>
+      <p id="mqttMessage" class="message">Not connected</p>
+    </div>
+    <div class="card"><h3>Recent Activity</h3><div id="activity">No activity yet.</div></div>
+  </section>
+
+  <section id="feeding" class="page">
+    <h2>Creature Feeding</h2>
+    <div class="card">
+      <label for="animalGroup">Animal group</label>
+      <select id="animalGroup" onchange="loadSpecies()">
+        <option value="Fish">Fish</option>
+        <option value="Reptile">Modern Reptiles</option>
+        <option value="Amphibian">Modern Amphibians</option>
+        <option value="Mammal">Mammals</option>
+        <option value="Bird">Birds</option>
+        <option value="Invertebrate">Invertebrates</option>
+      </select>
+      <label for="species">Choose species</label>
+      <select id="species" onchange="loadFoods()"></select>
+
+      <div class="preview-grid">
+        <div class="preview-panel">
+          <h3>Creature 3D model</h3>
+          <div id="feedingStage"></div>
+        </div>
+        <div class="preview-panel">
+          <h3>Food 3D model</h3>
+          <div id="foodViewer" class="viewer" aria-label="3D food preview"></div>
+          <p id="foodCaption" class="viewer-caption">Choose a food to preview it.</p>
+        </div>
+      </div>
+
+      <h3>Foods this creature accepts</h3>
+      <div id="foodOptions" class="food-list"></div>
+      <div id="feedMessage" class="message">Select a species to begin.</div>
+    </div>
+
+    <div class="card">
+      <h3>Manual Servo Test</h3>
+      <p>Use only when the physical feeder is empty and safe to test.</p>
+      <label for="servoAngle">Servo angle</label>
+      <input type="range" id="servoAngle" min="0" max="180" value="90" oninput="showAngle()">
+      <strong id="angleDisplay">90°</strong>
+      <button class="secondary" onclick="testServo()">Test Servo</button>
+    </div>
+  </section>
+
+  <section id="inventory" class="page">
+    <h2>Food Storage Manager</h2>
+    <div class="card">
+      <h3>Add food to storage</h3>
+      <label for="newFood">Food name</label>
+      <input id="newFood" list="foodTypeList" placeholder="Pick a known food, or type your own">
+      <datalist id="foodTypeList"></datalist>
+      <label for="newQuantity">Food quantity (portion units)</label>
+      <input id="newQuantity" type="number" min="1" value="10">
+      <label for="container">Physical feeder / container</label>
+      <select id="container">
+        <option value="1">Container 1</option><option value="2">Container 2</option>
+        <option value="3">Container 3</option><option value="4">Container 4</option>
+      </select>
+      <button class="primary" onclick="addFood()">Add Food</button>
+      <p id="inventoryMessage" class="message">Food is matched to the creatures that accept it, so a creature only eats its own diet.</p>
+    </div>
+    <div class="card"><h3>Your Food Inventory</h3><div id="inventoryList"></div></div>
+  </section>
+
+  <section id="creator" class="page">
+    <h2>🎨 Custom Creature Creator</h2>
+    <div class="card">
+      <label for="customName">Creature name</label>
+      <input id="customName" placeholder="Rainbow Dragon Fish" oninput="updateCustomPreview()">
+      <label for="customDescription">Describe your creature</label>
+      <textarea id="customDescription" rows="3" placeholder="Describe its shape, features, colours or anything special..." oninput="updateCustomPreview()"></textarea>
+      <label for="customShape">3D model style</label>
+      <select id="customShape" onchange="updateCustomPreview()">
+        <option value="Fish">Fish</option><option value="Reptile">Reptile</option>
+        <option value="Dinosaur">Dinosaur</option><option value="Amphibian">Amphibian</option>
+        <option value="Dragon">Dragon</option><option value="Monster">Giant monster</option>
+        <option value="Mammal">Mammal</option><option value="Bird">Bird</option>
+        <option value="Insect">Insect</option><option value="Spider">Spider</option><option value="Crab">Crab</option>
+      </select>
+      <label for="customCollection">Add to collection</label>
+      <select id="customCollection">
+        <option value="auto">Automatic (match the body shape)</option>
+        <option value="Custom">My custom creatures only</option>
+        <option value="Fish">Fish</option><option value="Reptile">Modern Reptiles</option>
+        <option value="Amphibian">Modern Amphibians</option><option value="Mammal">Mammals</option>
+        <option value="Bird">Birds</option><option value="Invertebrate">Invertebrates</option>
+        <option value="Dinosaurs">Prehistoric Dinosaurs</option><option value="Other Reptiles">Prehistoric Reptiles</option>
+        <option value="Amphibians">Prehistoric Amphibians</option><option value="Monsters">Giant Monsters</option>
+        <option value="Dragons">Dragons</option>
+      </select>
+      <div class="colour-grid">
+        <div><label for="bodyColor">Body colour</label><input type="color" id="bodyColor" value="#0ea5e9" oninput="updateCustomPreview()"></div>
+        <div><label for="tailColor">Tail colour</label><input type="color" id="tailColor" value="#f97316" oninput="updateCustomPreview()"></div>
+        <div><label for="finColor">Fin colour</label><input type="color" id="finColor" value="#a855f7" oninput="updateCustomPreview()"></div>
+      </div>
+      <label for="customDiet">Diet type</label>
+      <select id="customDiet">
+        <option>Carnivore</option><option>Herbivore</option><option>Omnivore</option>
+        <option>Insectivore</option><option>Unknown / Fantasy</option>
+      </select>
+      <h3>Live 3D model preview</h3>
+      <div id="customCreatureViewer" class="viewer custom-viewer" aria-label="Live custom creature 3D model"></div>
+      <p id="customPreviewCaption" class="viewer-caption">Change the description, model style and colours to customise your creature.</p>
+      <h3>Choose the foods it will eat</h3>
+      <p class="small-note">Its diet is fixed when you save it. It will only ever accept the foods ticked here.</p>
+      <div id="customFoodOptions" class="food-list"></div>
+      <label for="extraCustomFood">Add your own food</label>
+      <input id="extraCustomFood" placeholder="Enter a food name">
+      <button class="secondary" onclick="addCustomFoodOption()">Add Food Option</button>
+      <button class="primary" onclick="saveCustomFish()">Save My Creature</button>
+      <p id="creatorMessage" class="message">Name your creature, pick its foods, then save.</p>
+    </div>
+    <div class="card"><h3>My Custom Creatures</h3><div id="customFishList"></div></div>
+    <div class="card" id="customFeedCard" hidden>
+      <h3>Feed your creature</h3>
+      <div class="preview-grid">
+        <div class="preview-panel">
+          <h3>Creature 3D model</h3>
+          <div id="customFeedStage"></div>
+        </div>
+        <div class="preview-panel">
+          <h3>Food 3D model</h3>
+          <div id="customFoodViewer" class="viewer" aria-label="3D food preview"></div>
+          <p id="customFoodCaption" class="viewer-caption">Choose a food to preview it.</p>
+        </div>
+      </div>
+      <h3>Foods this creature accepts</h3>
+      <div id="customFeedFoods" class="food-list"></div>
+      <div id="customFeedMessage" class="message">Select a creature to feed.</div>
+    </div>
+  </section>
+
+  <section id="prehistoric" class="page">
+    <h2>🦖 Prehistoric World</h2>
+    <div class="notice">Every prehistoric creature's FEED button sends a feed command to the physical feeder when MQTT is connected.</div>
+    <label for="prehistoricGroup">Prehistoric creature group</label>
+    <select id="prehistoricGroup" onchange="loadPrehistoric()">
+      <option value="Dinosaurs">Dinosaurs</option><option value="Other Reptiles">Other Prehistoric Reptiles</option>
+      <option value="Amphibians">Prehistoric Amphibians</option>
+    </select>
+    <label for="prehistoricSpecies">Select creature</label>
+    <select id="prehistoricSpecies" onchange="showPrehistoricFood()"></select>
+    <div class="card">
+      <div class="preview-grid">
+        <div class="preview-panel"><h3>Creature 3D model</h3><div id="prehistoricStage"></div></div>
+        <div class="preview-panel"><h3>Food 3D model</h3><div id="prehistoricFoodViewer" class="viewer"></div><p id="prehistoricFoodCaption" class="viewer-caption"></p></div>
+      </div>
+      <h3>Creature Food Profile</h3>
+      <p id="prehistoricDiet"></p>
+      <div id="prehistoricFoods" class="food-list"></div>
+      <p id="prehistoricMessage" class="message">Select a creature to begin.</p>
+    </div>
+  </section>
+
+  <section id="mythical" class="page">
+    <h2>🐉 Mythical Creature Collection</h2>
+    <div class="notice">Every mythical creature's FEED button sends a feed command to the physical feeder when MQTT is connected.</div>
+    <label for="mythicalGroup">Choose mythical creature category</label>
+    <select id="mythicalGroup" onchange="loadMythical()">
+      <option value="Dinosaurs">Mutant Dinosaurs</option><option value="Monsters">Giant Monsters</option>
+      <option value="Dragons">Dragons</option>
+    </select>
+    <label for="mythicalSpecies">Select creature</label>
+    <select id="mythicalSpecies" onchange="showMythicalFood()"></select>
+    <div class="card">
+      <div class="preview-grid">
+        <div class="preview-panel"><h3>Creature 3D model</h3><div id="mythicalStage"></div></div>
+        <div class="preview-panel"><h3>Food 3D model</h3><div id="mythicalFoodViewer" class="viewer"></div><p id="mythicalFoodCaption" class="viewer-caption"></p></div>
+      </div>
+      <h3>Creature Food Profile</h3>
+      <p id="mythicalDiet"></p>
+      <div id="mythicalFoods" class="food-list"></div>
+      <p id="mythicalMessage" class="message">Select a creature to begin.</p>
+    </div>
+  </section>
+</main>
+
+<footer><p>AquaFeed © 2026 | IoT Smart Feeding Project</p></footer>
+<script>
+/* AquaFeed diet configuration (central file).
+
+   FOOD_TYPES     Every food the system knows. Each one is a real item that can be
+                  stored in Food Storage. Foods flagged sim:true are simulation items
+                  for prehistoric, mythical and fictional creatures.
+
+   CREATURE_DIETS The fixed diet of every creature, keyed "Group::Creature name".
+                  A creature only ever accepts the foods listed for it here. The list
+                  never changes at runtime.
+
+   To add a creature: add its catalogue entry in app.js, then add one line below.
+   To add a food:     add one F(...) line to FOOD_TYPES with a unique id.
+   Custom foods typed by the player are added at runtime by FoodRegistry.ensureCustom(). */
+(function (root) {
+  "use strict";
+
+  const FOOD_CATEGORIES = {
+    pellet: "Pellets & flakes",
+    plant: "Plants & greens",
+    fruit: "Fruit",
+    nectar: "Nectar",
+    fish: "Fish & marine prey",
+    invertebrate: "Aquatic invertebrates",
+    insect: "Insects & worms",
+    meat: "Meat & prey",
+    custom: "Your own foods"
+  };
+
+  const F = (id, name, category, extra = {}) => ({ id, name, category, ...extra });
+
+  const FOOD_TYPES = [
+    // Manufactured pellets and flakes
+    F("goldfish_pellets", "Goldfish pellets", "pellet"),
+    F("fish_flakes", "Fish flakes", "pellet"),
+    F("betta_pellets", "Betta pellets", "pellet"),
+    F("micro_pellets", "Micro pellets", "pellet"),
+    F("marine_pellets", "Marine pellets", "pellet"),
+    F("cichlid_pellets", "Cichlid pellets", "pellet"),
+    F("koi_pellets", "Koi pellets", "pellet"),
+    F("wheat_germ_pellets", "Wheat germ pellets", "pellet"),
+    F("algae_flakes", "Algae flakes", "pellet"),
+    F("spirulina_flakes", "Spirulina flakes", "pellet"),
+    F("vegetable_flakes", "Vegetable flakes", "pellet"),
+    F("aquatic_turtle_pellets", "Aquatic turtle pellets", "pellet"),
+    F("axolotl_pellets", "Axolotl pellets", "pellet"),
+    F("crested_gecko_diet", "Crested gecko diet", "pellet"),
+
+    // Aquatic invertebrates and fish
+    F("brine_shrimp", "Brine shrimp", "invertebrate"),
+    F("dried_brine_shrimp", "Dried brine shrimp", "invertebrate"),
+    F("daphnia", "Daphnia", "invertebrate"),
+    F("mysis_shrimp", "Mysis shrimp", "invertebrate"),
+    F("bloodworms", "Bloodworms", "invertebrate"),
+    F("shrimp", "Shrimp", "invertebrate"),
+    F("small_aquatic_invertebrates", "Small aquatic invertebrates", "invertebrate"),
+    F("snails", "Snails", "invertebrate"),
+    F("earthworms", "Earthworms", "invertebrate"),
+    F("fish_pieces", "Fish pieces", "fish"),
+
+    // Plants and greens
+    F("marine_algae", "Marine algae", "plant"),
+    F("seaweed_sheets", "Seaweed sheets", "plant"),
+    F("aquatic_plants", "Aquatic plants", "plant"),
+    F("leafy_greens", "Leafy greens", "plant"),
+    F("vegetables", "Vegetables", "plant"),
+    F("collard_greens", "Collard greens", "plant"),
+    F("squash", "Squash", "plant"),
+    F("grasses", "Grasses", "plant"),
+    F("weeds", "Weeds", "plant"),
+    F("ferns", "Fern fronds", "plant", { sim: true }),
+    F("cycad_leaves", "Cycad leaves", "plant", { sim: true }),
+    F("conifer_branches", "Conifer branches", "plant", { sim: true }),
+    F("leaves", "Leaves", "plant", { sim: true }),
+    F("seeds", "Seeds", "plant", { sim: true }),
+
+    // Fruit and nectar
+    F("fruit", "Fruit", "fruit"),
+    F("fruit_mix", "Fruit mix", "fruit"),
+    F("nectar", "Nectar", "nectar", { sim: true }),
+
+    // Insects and worms
+    F("crickets", "Crickets", "insect"),
+    F("mealworms", "Mealworms", "insect"),
+    F("dubia_roaches", "Dubia roaches", "insect"),
+    F("silkworms", "Silkworms", "insect"),
+    F("flies", "Flies", "insect"),
+    F("flightless_fruit_flies", "Flightless fruit flies", "insect"),
+    F("springtails", "Springtails", "insect"),
+    F("dried_insects", "Dried insects", "insect"),
+    F("insect_larvae", "Insect larvae", "insect"),
+    F("insects", "Insects", "insect"),
+
+    // Meat and prey
+    F("frozen_rodent", "Frozen-thawed rodent", "meat", {
+      note: "Keeper-supervised. Choose a size appropriate for the animal."
+    }),
+    F("frozen_chick", "Frozen-thawed chick", "meat", {
+      note: "Keeper-supervised. Choose a size appropriate for the animal."
+    }),
+    F("meat", "Meat", "meat", { sim: true }),
+    F("meat_large", "Large prey", "meat", { sim: true }),
+    F("meat_small", "Small prey", "meat", { sim: true }),
+    F("squid", "Squid", "meat", { sim: true }),
+
+    // Mammal, bird and invertebrate foods (real pets)
+    F("dog_kibble", "Dog kibble", "pellet"),
+    F("cat_food", "Cat food", "pellet"),
+    F("rabbit_pellets", "Rabbit pellets", "pellet"),
+    F("guinea_pig_pellets", "Guinea pig pellets", "pellet"),
+    F("hamster_mix", "Hamster mix", "pellet"),
+    F("horse_pellets", "Horse pellets", "pellet"),
+    F("layer_pellets", "Layer pellets", "pellet"),
+    F("parrot_pellets", "Parrot pellets", "pellet"),
+    F("duck_pellets", "Duck pellets", "pellet"),
+    F("hay", "Hay", "plant"),
+    F("carrots", "Carrots", "plant"),
+    F("peas", "Peas", "plant"),
+    F("bird_seed", "Bird seed mix", "plant"),
+    F("millet_spray", "Millet spray", "plant"),
+    F("sunflower_seeds", "Sunflower seeds", "plant"),
+    F("bramble_leaves", "Bramble leaves", "plant"),
+    F("apple_slices", "Apple slices", "fruit"),
+    F("cooked_chicken", "Cooked chicken", "meat")
+  ];
+
+  /* ---------- Food registry (built-in foods plus player-created foods) ---------- */
+  const byId = new Map(FOOD_TYPES.map(f => [f.id, Object.freeze({ ...f })]));
+  const norm = s => String(s).trim().toLowerCase().replace(/\s+/g, " ");
+  const slug = s => norm(s).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "food";
+
+  function findByName(name) {
+    const n = norm(name);
+    for (const food of byId.values()) if (norm(food.name) === n) return food;
+    return null;
+  }
+
+  function ensureCustom(name) {
+    const existing = findByName(name);
+    if (existing) return existing;
+    const base = `custom:${slug(name)}`;
+    let id = base, n = 2;
+    while (byId.has(id)) id = `${base}-${n++}`;
+    const food = Object.freeze({ id, name: String(name).trim(), category: "custom", custom: true });
+    byId.set(id, food);
+    return food;
+  }
+
+  // Used when loading saved data, so custom food ids stay exactly as they were saved.
+  function restoreCustom(saved) {
+    if (!saved || typeof saved.id !== "string" || typeof saved.name !== "string") return null;
+    if (byId.has(saved.id)) return byId.get(saved.id);
+    const food = Object.freeze({ id: saved.id, name: saved.name.trim(), category: "custom", custom: true });
+    byId.set(food.id, food);
+    return food;
+  }
+
+  const FoodRegistry = {
+    get: id => byId.get(id) || null,
+    has: id => byId.has(id),
+    findByName,
+    ensureCustom,
+    restoreCustom,
+    all: () => [...byId.values()],
+    customs: () => [...byId.values()].filter(f => f.custom)
+  };
+
+  /* ---------- Fixed creature diets ----------
+     Each list is the complete set of foods that creature will accept. */
+  const CREATURE_DIETS = {
+    // Fish (real feeder)
+    "Fish::Goldfish": ["fish_flakes", "goldfish_pellets", "dried_brine_shrimp"],
+    "Fish::Betta Fish": ["betta_pellets", "bloodworms", "brine_shrimp"],
+    "Fish::Guppy": ["micro_pellets", "daphnia", "vegetable_flakes"],
+    "Fish::Clownfish": ["marine_pellets", "mysis_shrimp", "algae_flakes"],
+    "Fish::Angelfish": ["cichlid_pellets", "brine_shrimp", "spirulina_flakes"],
+    "Fish::Koi": ["koi_pellets", "wheat_germ_pellets", "dried_insects"],
+    "Fish::Blue Tang": ["marine_algae", "seaweed_sheets", "marine_pellets"],
+    "Fish::Oscar Fish": ["cichlid_pellets", "shrimp", "insect_larvae"],
+
+    // Modern reptiles (real feeder)
+    "Reptile::Leopard Gecko": ["crickets", "mealworms", "dubia_roaches"],
+    "Reptile::Bearded Dragon": ["leafy_greens", "crickets", "vegetables"],
+    "Reptile::Crested Gecko": ["crested_gecko_diet", "crickets", "fruit_mix"],
+    "Reptile::Green Iguana": ["collard_greens", "squash", "leafy_greens"],
+    "Reptile::Blue-tongued Skink": ["snails", "vegetables", "insects"],
+    "Reptile::Ball Python": ["frozen_rodent"],
+    "Reptile::Corn Snake": ["frozen_rodent"],
+    "Reptile::Red-eared Slider": ["aquatic_turtle_pellets", "leafy_greens", "aquatic_plants"],
+    "Reptile::Russian Tortoise": ["grasses", "weeds", "leafy_greens"],
+    "Reptile::Nile Monitor": ["insects", "fish_pieces", "frozen_chick"],
+    "Reptile::Komodo Dragon": ["frozen_rodent", "frozen_chick"],
+
+    // Modern amphibians (real feeder)
+    "Amphibian::White's Tree Frog": ["crickets", "dubia_roaches", "silkworms"],
+    "Amphibian::Red-eyed Tree Frog": ["crickets", "dubia_roaches", "flies"],
+    "Amphibian::Pacman Frog": ["earthworms", "insects"],
+    "Amphibian::African Bullfrog": ["earthworms", "insects"],
+    "Amphibian::Axolotl": ["earthworms", "axolotl_pellets", "bloodworms"],
+    "Amphibian::Fire-bellied Newt": ["bloodworms", "earthworms", "small_aquatic_invertebrates"],
+    "Amphibian::Tiger Salamander": ["earthworms", "crickets"],
+    "Amphibian::Dart Frog": ["flightless_fruit_flies", "springtails"],
+
+    // Dinosaurs (simulation)
+    "Dinosaurs::Tyrannosaurus rex": ["meat_large"],
+    "Dinosaurs::Velociraptor": ["meat", "meat_small"],
+    "Dinosaurs::Triceratops": ["ferns", "leaves"],
+    "Dinosaurs::Stegosaurus": ["ferns", "cycad_leaves"],
+    "Dinosaurs::Brachiosaurus": ["leaves", "conifer_branches"],
+    "Dinosaurs::Spinosaurus": ["fish_pieces", "meat"],
+    "Dinosaurs::Ankylosaurus": ["ferns", "cycad_leaves"],
+    "Dinosaurs::Parasaurolophus": ["leaves", "ferns"],
+    "Dinosaurs::Pachycephalosaurus": ["leaves", "seeds"],
+    "Dinosaurs::Carnotaurus": ["meat", "meat_large"],
+    "Dinosaurs::Dilophosaurus": ["meat", "meat_small"],
+    "Dinosaurs::Allosaurus": ["meat", "meat_large"],
+    "Dinosaurs::Pteranodon": ["fish_pieces", "meat_small"],
+    "Dinosaurs::Mosasaurus": ["fish_pieces", "squid"],
+    "Dinosaurs::Dimetrodon": ["meat_small"],
+    "Dinosaurs::Deinosuchus": ["fish_pieces", "meat"],
+
+    // Giant monsters and kaiju (fiction)
+    "Monsters::Scorpios Rex": ["meat", "meat_large"],
+    "Monsters::Indominus rex": ["meat", "meat_large"],
+    "Monsters::Indoraptor": ["meat", "meat_small"],
+    "Monsters::Tyrannosaurus rex (Jurassic films)": ["meat"],
+    "Monsters::Giganotosaurus (Dominion)": ["meat", "meat_large"],
+    "Monsters::Therizinosaurus (Dominion)": ["leaves", "ferns", "meat_small"],
+    "Monsters::Kong": ["fruit", "fish_pieces"],
+    "Monsters::Godzilla": ["fish_pieces", "meat_large"],
+    "Monsters::King Ghidorah": ["meat_large", "meat"],
+    "Monsters::Mothra": ["nectar", "fruit"],
+    "Monsters::Rodan": ["fish_pieces", "meat_small"],
+    "Monsters::Skullcrawler": ["meat", "meat_large"],
+
+    // Other prehistoric reptiles (simulation)
+    "Other Reptiles::Plesiosaurus": ["fish_pieces", "squid"],
+    "Other Reptiles::Ichthyosaurus": ["fish_pieces", "squid"],
+    "Other Reptiles::Pterodactyl": ["fish_pieces", "meat_small"],
+    "Other Reptiles::Titanoboa": ["meat_large"],
+    "Other Reptiles::Sarcosuchus": ["fish_pieces", "meat"],
+
+    // Prehistoric amphibians (simulation)
+    "Amphibians::Prionosuchus": ["fish_pieces"],
+    "Amphibians::Diplocaulus": ["fish_pieces", "small_aquatic_invertebrates"],
+    "Amphibians::Beelzebufo": ["insects", "meat_small"],
+    "Amphibians::Eryops": ["fish_pieces", "insects"],
+
+    // Dragons (fantasy)
+    "Dragons::Western Dragon": ["meat", "meat_large"],
+    "Dragons::Eastern Dragon": ["fish_pieces", "fruit"],
+    "Dragons::Wyvern": ["meat"],
+
+    // Mammals (real pets)
+    "Mammal::Dog": ["dog_kibble", "cooked_chicken", "carrots"],
+    "Mammal::Cat": ["cat_food", "cooked_chicken"],
+    "Mammal::Rabbit": ["hay", "rabbit_pellets", "carrots"],
+    "Mammal::Hamster": ["hamster_mix", "sunflower_seeds", "apple_slices"],
+    "Mammal::Guinea Pig": ["guinea_pig_pellets", "hay", "carrots"],
+    "Mammal::Horse": ["horse_pellets", "hay", "carrots"],
+
+    // Birds (real pets)
+    "Bird::Budgie": ["bird_seed", "millet_spray", "leafy_greens"],
+    "Bird::Parrot": ["parrot_pellets", "sunflower_seeds", "fruit_mix"],
+    "Bird::Chicken": ["layer_pellets", "bird_seed", "vegetables"],
+    "Bird::Pigeon": ["bird_seed", "peas", "millet_spray"],
+    "Bird::Duck": ["duck_pellets", "aquatic_plants", "peas"],
+
+    // Invertebrates (real pets)
+    "Invertebrate::Hermit Crab": ["apple_slices", "dried_brine_shrimp", "carrots"],
+    "Invertebrate::Stick Insect": ["bramble_leaves", "leafy_greens"],
+    "Invertebrate::Praying Mantis": ["crickets", "flies"],
+    "Invertebrate::Tarantula": ["crickets", "dubia_roaches", "mealworms"]
+  };
+
+  // Returns a fresh copy so callers can never change the stored diet.
+  function dietFor(group, name) {
+    const ids = CREATURE_DIETS[`${group}::${name}`];
+    return ids ? [...ids] : [];
+  }
+
+  const api = { FOOD_TYPES, FOOD_CATEGORIES, FoodRegistry, CREATURE_DIETS, dietFor };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  else root.AquaFeedDiets = api;
+})(typeof window !== "undefined" ? window : globalThis);
+
+</script>
+<script>
+/* AquaFeed feeding rules (pure logic, no DOM).
+   Inventory items look like: { id, foodId, name, quantity, container }.
+   Nothing here mutates its input; every function returns a new inventory. */
+(function (root) {
+  "use strict";
+
+  const MAX_PORTION = 3;
+  let idCounter = 0;
+  const newId = () => `s${Date.now().toString(36)}${(idCounter++).toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+
+  const clampPortion = v => {
+    const n = Math.floor(Number(v));
+    return Number.isFinite(n) ? Math.min(MAX_PORTION, Math.max(1, n)) : 1;
+  };
+
+  const stockOf = (inventory, foodId) =>
+    inventory.reduce((sum, item) => (item.foodId === foodId ? sum + item.quantity : sum), 0);
+
+  const totalStock = inventory => inventory.reduce((sum, item) => sum + item.quantity, 0);
+
+  /* Decide what happens when a creature is fed.
+     Returns one of:
+       { status: "no_food" }                                   inventory is empty
+       { status: "wrong_food", accepts }                        food exists, none of it is in the diet
+       { status: "short", foodId, have, amount }                accepted food exists, not enough for portion
+       { status: "fed", foodId, amount, substituted }           feeding can happen */
+  function resolveFeed({ dietIds = [], inventory = [], selectedFoodId = null, portion = 1 }) {
+    const amount = clampPortion(portion);
+    if (totalStock(inventory) <= 0) return { status: "no_food", amount };
+
+    const accepted = dietIds.filter(id => stockOf(inventory, id) > 0);
+    if (accepted.length === 0) return { status: "wrong_food", amount, accepts: [...dietIds] };
+
+    const selectedValid = Boolean(selectedFoodId) && dietIds.includes(selectedFoodId);
+    if (selectedValid && stockOf(inventory, selectedFoodId) >= amount) {
+      return { status: "fed", foodId: selectedFoodId, amount, substituted: false };
+    }
+
+    const alternative = accepted.find(id => stockOf(inventory, id) >= amount);
+    if (alternative) {
+      return { status: "fed", foodId: alternative, amount, substituted: selectedValid };
+    }
+
+    const wanted = selectedValid && stockOf(inventory, selectedFoodId) > 0
+      ? selectedFoodId
+      : accepted.reduce((best, id) => (stockOf(inventory, id) > stockOf(inventory, best) ? id : best));
+    return { status: "short", foodId: wanted, amount, have: stockOf(inventory, wanted) };
+  }
+
+  /* Remove `amount` portions of one food, taking from the oldest stacks first.
+     Throws rather than ever producing a negative quantity. */
+  function consume(inventory, foodId, amount) {
+    if (!Number.isInteger(amount) || amount < 1) throw new Error("Feeding amount must be a whole number of at least 1.");
+    if (stockOf(inventory, foodId) < amount) throw new Error("Not enough food in storage.");
+    let remaining = amount;
+    const containers = [];
+    const next = [];
+    for (const item of inventory) {
+      if (item.foodId !== foodId || remaining === 0) {
+        next.push({ ...item });
+        continue;
+      }
+      const take = Math.min(item.quantity, remaining);
+      remaining -= take;
+      containers.push(item.container);
+      const left = item.quantity - take;
+      if (left > 0) next.push({ ...item, quantity: left });
+    }
+    return { inventory: next, containers: [...new Set(containers)] };
+  }
+
+  /* Add stock. Matching food in the same container is merged into one stack. */
+  function addStock(inventory, { foodId, name, quantity, container }) {
+    const qty = Math.floor(Number(quantity));
+    if (!Number.isFinite(qty) || qty < 1) throw new Error("Quantity must be at least 1.");
+    const box = String(container || "1");
+    const next = inventory.map(item => ({ ...item }));
+    const existing = next.find(item => item.foodId === foodId && item.container === box);
+    if (existing) existing.quantity += qty;
+    else next.push({ id: newId(), foodId, name, quantity: qty, container: box });
+    return next;
+  }
+
+  /* Turn saved data into valid inventory. Unknown foods are matched by name or
+     recreated as custom foods, so no saved stock is lost. */
+  function normaliseInventory(raw, registry) {
+    if (!Array.isArray(raw)) return [];
+    let result = [];
+    for (const item of raw) {
+      if (!item || typeof item !== "object") continue;
+      const qty = Math.floor(Number(item.quantity));
+      if (!Number.isFinite(qty) || qty < 1) continue;
+      let food = item.foodId && registry.has(item.foodId) ? registry.get(item.foodId) : null;
+      if (!food && typeof item.name === "string" && item.name.trim()) {
+        food = registry.findByName(item.name) || registry.ensureCustom(item.name);
+      }
+      if (!food) continue;
+      result = addStock(result, { foodId: food.id, name: food.name, quantity: qty, container: item.container });
+    }
+    return result;
+  }
+
+  const api = { MAX_PORTION, clampPortion, stockOf, totalStock, resolveFeed, consume, addStock, normaliseInventory };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  else root.AquaFeedCore = api;
+})(typeof window !== "undefined" ? window : globalThis);
+
+</script>
+<script>
+/* AquaFeed 2.0: creature catalogue, procedural 3D models, inventory-checked feeding and MQTT controls.
+   Diets live in diets.js; feeding rules live in feedCore.js. Load order: diets.js, feedCore.js, app.js.
+   3D models are generated locally with Three.js primitives; no external model files needed. */
+(() => {
+"use strict";
+
+const $ = id => document.getElementById(id);
+const catalog = {
+  Fish: {
+    "Goldfish": {diet:"Omnivore",kind:"fish",color:0xf49a38},
+    "Betta Fish": {diet:"Carnivore",kind:"fish",color:0x287ed0},
+    "Guppy": {diet:"Omnivore",kind:"fish",color:0x4bc4b3},
+    "Clownfish": {diet:"Omnivore",kind:"fish",color:0xf07832},
+    "Angelfish": {diet:"Omnivore",kind:"fish",color:0xd9c8a0},
+    "Koi": {diet:"Omnivore",kind:"fish",color:0xe4a13d},
+    "Blue Tang": {diet:"Herbivore / Omnivore",kind:"fish",color:0x2684dc},
+    "Oscar Fish": {diet:"Omnivore",kind:"fish",color:0x9d4a2e}
+  },
+  Reptile: {
+    "Leopard Gecko": {diet:"Insectivore",kind:"lizard",color:0xd8ad68},
+    "Bearded Dragon": {diet:"Omnivore",kind:"lizard",color:0xb98b55},
+    "Crested Gecko": {diet:"Omnivore",kind:"lizard",color:0x8f9b5d},
+    "Green Iguana": {diet:"Herbivore",kind:"lizard",color:0x55a65a},
+    "Blue-tongued Skink": {diet:"Omnivore",kind:"lizard",color:0x8e8a72},
+    "Ball Python": {diet:"Carnivore",kind:"snake",color:0x9b825f},
+    "Corn Snake": {diet:"Carnivore",kind:"snake",color:0xd18b4c},
+    "Red-eared Slider": {diet:"Omnivore",kind:"turtle",color:0x548b55},
+    "Russian Tortoise": {diet:"Herbivore",kind:"turtle",color:0x8a9b58},
+    "Nile Monitor": {diet:"Carnivore",kind:"lizard",color:0x657b48},
+    "Komodo Dragon": {diet:"Carnivore",kind:"lizard",color:0x6f7561}
+  },
+  Amphibian: {
+    "White's Tree Frog": {diet:"Insectivore",kind:"frog",color:0x76b77a},
+    "Red-eyed Tree Frog": {diet:"Insectivore",kind:"frog",color:0x45a86a},
+    "Pacman Frog": {diet:"Carnivore",kind:"frog",color:0x9c9b45},
+    "African Bullfrog": {diet:"Carnivore",kind:"frog",color:0x728d49},
+    "Axolotl": {diet:"Carnivore",kind:"axolotl",color:0xd98e9e},
+    "Fire-bellied Newt": {diet:"Carnivore",kind:"newt",color:0x343d38},
+    "Tiger Salamander": {diet:"Carnivore",kind:"newt",color:0x55564b},
+    "Dart Frog": {diet:"Insectivore",kind:"frog",color:0x28a879}
+  },
+  Mammal: {
+    "Dog": {diet:"Omnivore",kind:"mammal",color:0xc8a277},
+    "Cat": {diet:"Carnivore",kind:"mammal",color:0xd9a36b},
+    "Rabbit": {diet:"Herbivore",kind:"mammal",color:0xc9bfb0},
+    "Hamster": {diet:"Omnivore",kind:"mammal",color:0xd7a25b},
+    "Guinea Pig": {diet:"Herbivore",kind:"mammal",color:0xb3825a},
+    "Horse": {diet:"Herbivore",kind:"mammal",color:0x7a4e2d}
+  },
+  Bird: {
+    "Budgie": {diet:"Herbivore (seeds)",kind:"bird",color:0x6cc24a},
+    "Parrot": {diet:"Omnivore",kind:"bird",color:0xd9352b},
+    "Chicken": {diet:"Omnivore",kind:"bird",color:0xf2efe6},
+    "Pigeon": {diet:"Herbivore (seeds)",kind:"bird",color:0x8a94a6},
+    "Duck": {diet:"Omnivore",kind:"bird",color:0xe9e3c9}
+  },
+  Invertebrate: {
+    "Hermit Crab": {diet:"Omnivore",kind:"crab",color:0xc2593c},
+    "Stick Insect": {diet:"Herbivore",kind:"insect",color:0x7a8c4f},
+    "Praying Mantis": {diet:"Carnivore",kind:"insect",color:0x9aa86a},
+    "Tarantula": {diet:"Carnivore",kind:"spider",color:0x4a3a2a}
+  },
+  Dinosaurs: {
+    "Tyrannosaurus rex": {diet:"Carnivore",kind:"dino",color:0x73805a},
+    "Velociraptor": {diet:"Carnivore",kind:"raptor",color:0x7d9a62},
+    "Triceratops": {diet:"Herbivore",kind:"herbivoreDino",color:0x8b9271},
+    "Stegosaurus": {diet:"Herbivore",kind:"herbivoreDino",color:0x8b9b66},
+    "Brachiosaurus": {diet:"Herbivore",kind:"longneck",color:0x9b9a69},
+    "Spinosaurus": {diet:"Carnivore / Piscivore",kind:"spino",color:0x5e887b},
+    "Ankylosaurus": {diet:"Herbivore",kind:"armored",color:0x7d8962},
+    "Parasaurolophus": {diet:"Herbivore",kind:"herbivoreDino",color:0x9a9667},
+    "Pachycephalosaurus": {diet:"Herbivore",kind:"herbivoreDino",color:0x8d9a6c},
+    "Carnotaurus": {diet:"Carnivore",kind:"dino",color:0x9c654e},
+    "Dilophosaurus": {diet:"Carnivore",kind:"raptor",color:0x7b8a5b},
+    "Allosaurus": {diet:"Carnivore",kind:"dino",color:0x927a58},
+    "Pteranodon": {diet:"Piscivore",kind:"pterosaur",color:0x9b775b},
+    "Mosasaurus": {diet:"Carnivore",kind:"mosasaur",color:0x4b8a8c},
+    "Dimetrodon": {diet:"Carnivore",kind:"sailback",color:0x9b7855},
+    "Deinosuchus": {diet:"Carnivore",kind:"croc",color:0x64765b}
+  },
+  Monsters: {
+    "Scorpios Rex": {diet:"Carnivore (fictional)",kind:"scorpios",color:0x6d765d,fiction:true},
+    "Indominus rex": {diet:"Carnivore (fictional)",kind:"indominus",color:0xc6c0a7,fiction:true},
+    "Indoraptor": {diet:"Carnivore (fictional)",kind:"raptor",color:0x343d3a,fiction:true},
+    "Tyrannosaurus rex (Jurassic films)": {diet:"Carnivore (fictional portrayal)",kind:"dino",color:0x6c7655,fiction:true},
+    "Giganotosaurus (Dominion)": {diet:"Carnivore (fictional portrayal)",kind:"dino",color:0x88785d,fiction:true},
+    "Therizinosaurus (Dominion)": {diet:"Omnivore (fictional portrayal)",kind:"therizino",color:0x858c70,fiction:true},
+    "Kong": {diet:"Omnivore (fictional)",kind:"kaiju",color:0x80614b,fiction:true},
+    "Godzilla": {diet:"Fictional energy-based diet",kind:"godzilla",color:0x526b70,fiction:true},
+    "King Ghidorah": {diet:"Fictional energy-based diet",kind:"threehead",color:0xb49a42,fiction:true},
+    "Mothra": {diet:"Fictional",kind:"mothra",color:0xd7c6a0,fiction:true},
+    "Rodan": {diet:"Fictional",kind:"pterosaur",color:0x9b4c36,fiction:true},
+    "Skullcrawler": {diet:"Carnivore (fictional)",kind:"scorpios",color:0x8a8772,fiction:true}
+  },
+  "Other Reptiles": {
+    "Plesiosaurus": {diet:"Piscivore",kind:"plesio",color:0x4e8d8c},
+    "Ichthyosaurus": {diet:"Piscivore",kind:"mosasaur",color:0x508e9b},
+    "Pterodactyl": {diet:"Piscivore / Carnivore",kind:"pterosaur",color:0x98785e},
+    "Titanoboa": {diet:"Carnivore",kind:"snake",color:0x8b8055},
+    "Sarcosuchus": {diet:"Carnivore",kind:"croc",color:0x677d5e}
+  },
+  Amphibians: {
+    "Prionosuchus": {diet:"Carnivore",kind:"croc",color:0x647f68},
+    "Diplocaulus": {diet:"Carnivore",kind:"newt",color:0x777f65},
+    "Beelzebufo": {diet:"Carnivore",kind:"frog",color:0x8a8052},
+    "Eryops": {diet:"Carnivore",kind:"newt",color:0x6f806b}
+  },
+  Dragons: {
+    "Western Dragon": {diet:"Carnivore (fantasy)",kind:"dragon",color:0x56875e},
+    "Eastern Dragon": {diet:"Fantasy omnivore",kind:"easternDragon",color:0xc79b42},
+    "Wyvern": {diet:"Carnivore (fantasy)",kind:"dragon",color:0x8765a5}
+  }
+};
+
+
+const { FoodRegistry, CREATURE_DIETS, FOOD_CATEGORIES, dietFor } = window.AquaFeedDiets;
+const FeedCore = window.AquaFeedCore;
+
+let mqttClient = null;
+let inventory = [];        // { id, foodId, name, quantity, container }
+const LOW_STOCK = 2;   // portions at or below this are flagged as low
+let lastFed = {};
+let colourOverrides = {};     // "Group::Name" -> { body, accent } for built-in creatures            // creature name -> timestamp of last successful feed
+let customCreatures = [];  // { name, description, kind, color, tailColor, finColor, diet, foods:[foodId] }
+const viewers = {};
+const stages = {};
+const STORAGE_KEY = "aquafeed.state.v2";
+
+// Feeding animation timeline (seconds)
+const FEED_FLY = .9, FEED_CHEW_END = 2.0, FEED_POP_END = 2.6, FEED_DONE = 3.0;
+const FEED_LOCK_MS = Math.round(FEED_DONE * 1000) + 100;
+
+// Each feeding stage. realFeeding stages are the only ones that publish MQTT commands.
+const STAGE_CONFIG = {
+  feeding: {
+    host: "feedingStage", realFeeding: true,
+    food: { viewer: "foodViewer", caption: "foodCaption" },
+    chips: "foodOptions", message: "feedMessage"
+  },
+  prehistoric: {
+    host: "prehistoricStage", realFeeding: true,
+    food: { viewer: "prehistoricFoodViewer", caption: "prehistoricFoodCaption" },
+    chips: "prehistoricFoods", message: "prehistoricMessage", dietText: "prehistoricDiet"
+  },
+  mythical: {
+    host: "mythicalStage", realFeeding: true,
+    food: { viewer: "mythicalFoodViewer", caption: "mythicalFoodCaption" },
+    chips: "mythicalFoods", message: "mythicalMessage", dietText: "mythicalDiet"
+  },
+  customFeed: {
+    host: "customFeedStage", realFeeding: true,
+    food: { viewer: "customFoodViewer", caption: "customFoodCaption" },
+    chips: "customFeedFoods", message: "customFeedMessage"
+  }
+};
+
+/* ---------- small helpers ---------- */
+const clampInt = (v, min, max, fallback) => {
+  const n = Math.floor(Number(v));
+  return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
+};
+const portionsText = n => `${n} portion${n === 1 ? "" : "s"}`;
+const hexToInt = hex => parseInt(String(hex || "#000000").replace("#", ""), 16);
+const reduceMotion = () => {
+  const mm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)");
+  return Boolean(mm && mm.matches);
+};
+const easeInOut = k => {
+  const c = Math.min(1, Math.max(0, k));
+  return c < .5 ? 2 * c * c : 1 - Math.pow(-2 * c + 2, 2) / 2;
+};
+const foodIcon = food => ({
+  pellet: "🥣", plant: "🥬", fruit: "🍎", nectar: "🌼", fish: "🐟",
+  invertebrate: "🦐", insect: "🦗", meat: "🍖", fictional: "✦", custom: "🧪"
+}[food?.category] || "🍽");
+/* ---------- sound effects: generated in the browser, no audio files needed ---------- */
+let soundOn = true;
+try { soundOn = localStorage.getItem("aquafeed.sound") !== "off"; } catch (e) { soundOn = true; }
+let audioCtx = null;
+function getAudio() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return null;
+  if (!audioCtx) audioCtx = new AC();
+  if (audioCtx.state === "suspended") audioCtx.resume();
+  return audioCtx;
+}
+function tone(ctx, freq, start, dur, type, vol, slideTo) {
+  const t0 = ctx.currentTime + start;
+  const osc = ctx.createOscillator(), gain = ctx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, t0);
+  if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+  gain.gain.setValueAtTime(0.0001, t0);
+  gain.gain.exponentialRampToValueAtTime(vol, t0 + 0.01);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  osc.connect(gain).connect(ctx.destination);
+  osc.start(t0);
+  osc.stop(t0 + dur + 0.02);
+}
+function munch(ctx, start) {
+  const t0 = ctx.currentTime + start, len = 0.09;
+  const buffer = ctx.createBuffer(1, Math.floor(ctx.sampleRate * len), ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length);
+  const src = ctx.createBufferSource();
+  src.buffer = buffer;
+  const filter = ctx.createBiquadFilter();
+  filter.type = "bandpass"; filter.frequency.value = 900; filter.Q.value = 1.2;
+  const gain = ctx.createGain(); gain.gain.value = 0.5;
+  src.connect(filter).connect(gain).connect(ctx.destination);
+  src.start(t0);
+}
+function playSound(name) {
+  if (!soundOn) return;
+  const ctx = getAudio();
+  if (!ctx) return;
+  try {
+    if (name === "eat") { munch(ctx, 0); munch(ctx, 0.16); munch(ctx, 0.32); tone(ctx, 140, 0, 0.25, "sine", 0.25, 70); }
+    else if (name === "success") { tone(ctx, 523.25, 0, 0.18, "triangle", 0.18); tone(ctx, 659.25, 0.12, 0.18, "triangle", 0.18); tone(ctx, 783.99, 0.24, 0.35, "triangle", 0.18); }
+    else if (name === "deny") { tone(ctx, 220, 0, 0.3, "sawtooth", 0.08, 110); }
+    else if (name === "click") { tone(ctx, 1200, 0, 0.03, "square", 0.05); }
+  } catch (e) { /* audio blocked or unsupported: the app works without sound */ }
+}
+function renderSoundToggle() {
+  const b = $("soundToggle"); if (!b) return;
+  b.textContent = soundOn ? "🔊 Sound on" : "🔇 Sound off";
+  b.setAttribute("aria-pressed", String(soundOn));
+}
+
+function addActivity(message) {
+  const node = $("activity");
+  if (node) {
+    const p = document.createElement("p");
+    p.textContent = `${new Date().toLocaleTimeString()} · ${message}`;
+    node.prepend(p);
+  }
+}
+function disposeObject(obj) {
+  obj.traverse(o => {
+    o.geometry?.dispose?.();
+    const m = o.material;
+    (Array.isArray(m) ? m : [m]).forEach(x => x?.dispose?.());
+  });
+}
+
+/* ---------- saving and loading (this browser only) ---------- */
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      version: 2,
+      inventory,
+      customCreatures,
+      lastFed,
+      colours: colourOverrides,
+      mqtt: { broker: $("broker").value, username: $("username").value, topic: $("topic").value },
+      customFoods: FoodRegistry.customs().map(f => ({ id: f.id, name: f.name }))
+    }));
+  } catch (e) {
+    // Storage can be blocked (private mode). The app keeps working in memory.
+  }
+}
+function loadState() {
+  let data = null;
+  try { data = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null"); } catch (e) { data = null; }
+  if (!data || typeof data !== "object") return;
+  (Array.isArray(data.customFoods) ? data.customFoods : []).forEach(f => FoodRegistry.restoreCustom(f));
+  customCreatures = (Array.isArray(data.customCreatures) ? data.customCreatures : [])
+    .filter(c => c && typeof c.name === "string")
+    .map(c => ({
+      ...c,
+      foods: (Array.isArray(c.foods) ? c.foods : []).filter(id => FoodRegistry.has(id))
+    }));
+  customCreatures.forEach(c => {
+    if (!c.original) c.original = { color: c.color, tailColor: c.tailColor, finColor: c.finColor };
+    registerCustomSpecies(c);
+  });
+  if (data.colours && typeof data.colours === "object") colourOverrides = data.colours;
+  inventory = FeedCore.normaliseInventory(data.inventory, FoodRegistry);
+  lastFed = data.lastFed && typeof data.lastFed === "object" ? data.lastFed : {};
+  if (data.mqtt && typeof data.mqtt === "object") {
+    ["broker", "username", "topic"].forEach(key => {
+      if (typeof data.mqtt[key] === "string" && $(key)) $(key).value = data.mqtt[key];
+    });
+  }
+}
+
+const toHex = n => "#" + ((Number.isFinite(n) ? n : 0x648b72) >>> 0).toString(16).padStart(6, "0");
+function withColours(spec, body, accent) {
+  return { ...spec, color: hexToInt(body), tailColor: hexToInt(accent), finColor: hexToInt(accent) };
+}
+function formatLastFed(ts) {
+  return new Date(ts).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+}
+
+/* ---------- counters and storage list ---------- */
+function updateCounts() {
+  const types = new Set(inventory.map(i => i.foodId)).size;
+  const total = FeedCore.totalStock(inventory);
+  const low = inventory.filter(i => i.quantity <= LOW_STOCK).length;
+  $("foodCount").textContent = `${types} food${types === 1 ? "" : "s"} · ${portionsText(total)}${low ? ` · ${low} low` : ""}`;
+  $("creatureCount").textContent = String(customCreatures.length);
+  renderInventoryList();
+  refreshAllStages();
+  saveState();
+}
+function renderInventoryList() {
+  const host = $("inventoryList");
+  host.innerHTML = "";
+  if (!inventory.length) { host.innerHTML = '<div class="empty-state">No food added yet.</div>'; return; }
+  inventory.forEach(item => {
+    const food = FoodRegistry.get(item.foodId);
+    const total = FeedCore.stockOf(inventory, item.foodId);
+    const low = total <= LOW_STOCK;
+    const el = document.createElement("div");
+    el.className = "item inventory-item" + (low ? " low" : "");
+    const head = document.createElement("div");
+    head.className = "inventory-head";
+    const title = document.createElement("strong");
+    title.textContent = item.name;
+    head.appendChild(title);
+    if (low) {
+      const tag = document.createElement("span");
+      tag.className = "warn-tag";
+      tag.textContent = "Low stock";
+      head.appendChild(tag);
+    }
+    const meta = document.createElement("small");
+    meta.textContent = `${portionsText(item.quantity)} · Container ${item.container} · ${FOOD_CATEGORIES[food?.category] || "Food"}${food?.sim ? " · simulation item" : ""}`;
+    const del = document.createElement("button");
+    del.className = "secondary";
+    del.textContent = "Remove";
+    del.onclick = () => { inventory = inventory.filter(i => i.id !== item.id); updateCounts(); addActivity(`Removed ${item.name} from storage.`); };
+    el.append(head, meta, del);
+    host.appendChild(el);
+  });
+}
+function refreshFoodDatalist() {
+  const list = $("foodTypeList");
+  if (!list) return;
+  list.innerHTML = "";
+  FoodRegistry.all().forEach(food => {
+    const opt = document.createElement("option");
+    opt.value = food.name;
+    list.appendChild(opt);
+  });
+}
+
+function markNav(id) {
+  document.querySelectorAll("nav button[data-page]").forEach(b => {
+    const on = b.dataset.page === id;
+    b.classList.toggle("current", on);
+    if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+  });
+}
+window.showPage = id => {
+  markNav(id);
+  document.querySelectorAll(".page").forEach(p => p.classList.toggle("active", p.id === id));
+  if (id === "feeding") loadSpecies();
+  if (id === "prehistoric") loadPrehistoric();
+  if (id === "mythical") loadMythical();
+  if (id === "creator") { loadCustomFoodOptions(); updateCustomPreview(); }
+  if (id === "inventory") refreshFoodDatalist();
+};
+
+/* ---------- catalogue selection ---------- */
+function optionsFor(group) { return catalog[group] || {}; }
+function fillSpecies(selectId, group) {
+  const select = $(selectId); if (!select) return;
+  select.innerHTML = "";
+  Object.keys(optionsFor(group)).forEach(name => {
+    const opt = document.createElement("option"); opt.value = name; opt.textContent = name; select.appendChild(opt);
+  });
+}
+function showCatalogStage(stageId, groupSelect, speciesSelect) {
+  const group = $(groupSelect).value, name = $(speciesSelect).value;
+  const data = optionsFor(group)[name];
+  if (!data) return;
+  const key = `${group}::${name}`;
+  const o = colourOverrides[key];
+  showStage(stageId, {
+    name, group, dietLabel: data.diet, isCustom: false,
+    dietIds: dietFor(group, name),
+    baseSpec: data,
+    spec: o ? withColours(data, o.body, o.accent) : data,
+    setColours: (body, accent) => { colourOverrides[key] = { body, accent }; saveState(); },
+    resetColours: () => { delete colourOverrides[key]; saveState(); }
+  });
+}
+window.loadSpecies = () => { fillSpecies("species", $("animalGroup").value); showCatalogStage("feeding", "animalGroup", "species"); };
+window.loadFoods = () => showCatalogStage("feeding", "animalGroup", "species");
+window.loadPrehistoric = () => { fillSpecies("prehistoricSpecies", $("prehistoricGroup").value); showPrehistoricFood(); };
+window.showPrehistoricFood = () => showCatalogStage("prehistoric", "prehistoricGroup", "prehistoricSpecies");
+window.loadMythical = () => { fillSpecies("mythicalSpecies", $("mythicalGroup").value); showMythicalFood(); };
+window.showMythicalFood = () => showCatalogStage("mythical", "mythicalGroup", "mythicalSpecies");
+
+window.showAngle = () => $("angleDisplay").textContent = `${$("servoAngle").value}°`;
+window.testServo = () => {
+  const angle = Number($("servoAngle").value);
+  publish({ action: "servo_test", angle });
+  $("feedMessage").textContent = mqttClient?.connected ? `Servo test command sent: ${angle}°. Keep the dispenser empty and clear.` : "Not connected. Connect MQTT before testing the physical servo.";
+};
+
+/* ---------- MQTT (unchanged behaviour) ---------- */
+window.connectMQTT = () => {
+  if (!window.mqtt) { $("mqttMessage").textContent = "MQTT library did not load. Check your internet connection."; return; }
+  const url = $("broker").value.trim();
+  if (!url.startsWith("wss://")) { $("mqttMessage").textContent = "Enter a secure WebSocket broker URL beginning with wss://"; return; }
+  try {
+    mqttClient?.end(true);
+    mqttClient = mqtt.connect(url, { username: $("username").value || undefined, password: $("password").value || undefined, connectTimeout: 8000, reconnectPeriod: 3000, clean: true });
+    mqttClient.on("connect", () => {
+      $("connectionStatus").textContent = "Online"; $("connectionStatus").className = "status online";
+      $("mqttInfo").textContent = "Connected"; $("mqttMessage").textContent = "Connected to MQTT broker. Check that the ESP32 subscribes to the same command topic.";
+      addActivity("MQTT connected.");
+    });
+    mqttClient.on("reconnect", () => $("mqttMessage").textContent = "Reconnecting to MQTT broker…");
+    mqttClient.on("error", e => $("mqttMessage").textContent = `MQTT error: ${e.message}`);
+    mqttClient.on("close", () => {
+      $("connectionStatus").textContent = "Offline"; $("connectionStatus").className = "status offline";
+      $("mqttInfo").textContent = "Disconnected";
+    });
+  } catch (e) { $("mqttMessage").textContent = `Could not connect: ${e.message}`; }
+};
+function publish(payload) {
+  if (!mqttClient?.connected) { addActivity(`Preview command: ${payload.action}`); return false; }
+  const topic = $("topic").value.trim() || "aquafeed/feeder/command";
+  mqttClient.publish(topic, JSON.stringify({ ...payload, timestamp: new Date().toISOString() }), { qos: 1 }, err => {
+    if (err) $("mqttMessage").textContent = `Publish failed: ${err.message}`;
+    else addActivity(`Sent ${payload.action} command.`);
+  });
+  return true;
+}
+
+/* ---------- inventory ---------- */
+window.addFood = () => {
+  const raw = $("newFood").value.trim();
+  const quantity = clampInt($("newQuantity").value, 1, 999, 0);
+  const container = $("container").value;
+  const msg = $("inventoryMessage");
+  if (!raw) { msg.textContent = "Enter a food name, or pick one from the suggestions."; return; }
+  if (quantity < 1) { msg.textContent = "Quantity must be at least 1 portion."; return; }
+  const food = FoodRegistry.findByName(raw) || FoodRegistry.ensureCustom(raw);
+  inventory = FeedCore.addStock(inventory, { foodId: food.id, name: food.name, quantity, container });
+  $("newFood").value = "";
+  msg.textContent = `Added ${portionsText(quantity)} of ${food.name} to Container ${container}.`;
+  addActivity(`Added ${food.name} to inventory.`);
+  playSound("click");
+  refreshFoodDatalist();
+  updateCounts();
+};
+
+/* ---------- stage: the 3D viewer with its own FEED controls ---------- */
+function buildStage(id) {
+  const cfg = STAGE_CONFIG[id];
+  const host = $(cfg.host); if (!host) return;
+  host.classList.add("stage");
+  host.innerHTML = `
+    <div class="viewer-frame">
+      <div id="${id}Viewer" class="viewer" aria-label="Interactive 3D creature preview"></div>
+      <div class="stage-badges">
+        <span class="badge diet-badge" data-role="diet"></span>
+        ${cfg.realFeeding ? "" : '<span class="badge sim-badge">Simulation · no servo</span>'}
+      </div>
+      <div class="stage-toast" data-role="toast" role="status" aria-live="polite"></div>
+    </div>
+    <p id="${id}Caption" class="viewer-caption"></p>
+    <div class="colour-bar">
+      <label>Body colour <input type="color" data-role="colourBody" aria-label="Body colour"></label>
+      <label>Tail and fin colour <input type="color" data-role="colourAccent" aria-label="Tail and fin colour"></label>
+      <button type="button" class="secondary" data-role="colourReset">Reset colours</button>
+    </div>
+    <div class="feed-bar">
+      <div class="feed-head">
+        <strong data-role="name">Select a creature</strong>
+        <small class="lastfed" data-role="lastfed"></small>
+        <small data-role="stock"></small>
+      </div>
+      <div class="feed-controls">
+        <label class="sr-only" for="${id}Food">Food to feed</label>
+        <select id="${id}Food" data-role="food"></select>
+        <label class="sr-only" for="${id}Portion">Portions</label>
+        <input id="${id}Portion" data-role="portion" type="number" min="1" max="3" value="1">
+        <button type="button" class="feed-btn" data-role="feed">🍽 FEED</button>
+      </div>
+    </div>`;
+  const q = sel => host.querySelector(sel);
+  const s = stages[id] = {
+    id, cfg, current: null, busy: false, realFeeding: cfg.realFeeding,
+    refs: {
+      viewerId: `${id}Viewer`, captionId: `${id}Caption`,
+      diet: q('[data-role="diet"]'), name: q('[data-role="name"]'), stock: q('[data-role="stock"]'),
+      food: q('[data-role="food"]'), portion: q('[data-role="portion"]'), feed: q('[data-role="feed"]'),
+      toast: q('[data-role="toast"]'), lastfed: q('[data-role="lastfed"]'),
+      colourBody: q('[data-role="colourBody"]'), colourAccent: q('[data-role="colourAccent"]'), colourReset: q('[data-role="colourReset"]')
+    }
+  };
+  s.refs.food.addEventListener("change", () => updateFoodPreview(id));
+  s.refs.portion.addEventListener("change", () => { s.refs.portion.value = String(clampInt(s.refs.portion.value, 1, 3, 1)); });
+  s.refs.feed.addEventListener("click", () => feedFromStage(id));
+  const recolour = () => {
+    const c = s.current; if (!c || !c.setColours) return;
+    playSound("click");
+    c.setColours(s.refs.colourBody.value, s.refs.colourAccent.value);
+    showStage(id, { ...c, spec: withColours(c.spec, s.refs.colourBody.value, s.refs.colourAccent.value) });
+  };
+  s.refs.colourBody.addEventListener("change", recolour);
+  s.refs.colourAccent.addEventListener("change", recolour);
+  s.refs.colourReset.addEventListener("click", () => {
+    const c = s.current; if (!c || !c.resetColours) return;
+    c.resetColours();
+    showStage(id, { ...c, spec: c.baseSpec });
+  });
+}
+
+function showStage(id, creature) {
+  const s = stages[id]; if (!s) return;
+  const r = s.refs, cfg = s.cfg;
+  s.current = creature;
+  r.name.textContent = creature.name;
+  r.diet.textContent = `Diet: ${creature.dietLabel || "Unknown"}`;
+  r.colourBody.value = toHex(creature.spec?.color);
+  r.colourAccent.value = toHex(creature.spec?.tailColor ?? creature.spec?.finColor ?? 0xd19b55);
+  if (creature.spec) renderCreature(r.viewerId, r.captionId, creature.spec, creature.name, creature.isCustom);
+  if (cfg.dietText && $(cfg.dietText)) $(cfg.dietText).textContent = `${creature.name} · Diet: ${creature.dietLabel || "Unknown"}`;
+  if (!creature.dietIds.length) {
+    setMessage(id, `${creature.name} has no diet configured yet, so it cannot be fed.`);
+  } else if (cfg.realFeeding) {
+    setMessage(id, `${creature.name} · ${creature.dietLabel}. Choose a food and portion, then press FEED.`);
+  }
+  refreshStage(id);
+  updateFoodPreview(id);
+}
+
+function refreshStage(id) {
+  const s = stages[id]; if (!s) return;
+  const r = s.refs, c = s.current;
+  if (!c) {
+    r.food.innerHTML = ""; r.stock.textContent = "Choose a creature to feed."; r.lastfed.textContent = ""; r.feed.disabled = true;
+    renderChips(id);
+    return;
+  }
+  const previous = r.food.value;
+  r.food.innerHTML = "";
+  c.dietIds.forEach(fid => {
+    const food = FoodRegistry.get(fid); if (!food) return;
+    const opt = document.createElement("option");
+    opt.value = fid;
+    opt.textContent = `${food.name} · ${FeedCore.stockOf(inventory, fid)} in storage`;
+    r.food.appendChild(opt);
+  });
+  if (c.dietIds.includes(previous)) r.food.value = previous;
+  else {
+    const stocked = c.dietIds.find(fid => FeedCore.stockOf(inventory, fid) > 0);
+    r.food.value = stocked || c.dietIds[0] || "";
+  }
+  const accepted = c.dietIds.reduce((sum, fid) => sum + FeedCore.stockOf(inventory, fid), 0);
+  r.stock.textContent = !c.dietIds.length
+    ? "No diet configured."
+    : accepted ? `${portionsText(accepted)} of accepted food in storage` : "No accepted food in storage";
+  r.lastfed.textContent = lastFed[c.name] ? `Last fed ${formatLastFed(lastFed[c.name])}` : "Not fed yet";
+  r.feed.disabled = s.busy || !c.dietIds.length;
+  renderChips(id);
+}
+
+function refreshAllStages() { Object.keys(stages).forEach(refreshStage); }
+
+function renderChips(id) {
+  const s = stages[id];
+  const host = s?.cfg.chips && $(s.cfg.chips);
+  if (!host) return;
+  host.innerHTML = "";
+  const c = s.current;
+  if (!c) return;
+  if (!c.dietIds.length) { host.innerHTML = '<div class="empty-state">No diet configured for this creature.</div>'; return; }
+  c.dietIds.forEach(fid => {
+    const food = FoodRegistry.get(fid);
+    const n = FeedCore.stockOf(inventory, fid);
+    const row = document.createElement("div");
+    row.className = "food-option" + (n ? "" : " out") + (n && n <= LOW_STOCK ? " low" : "");
+    const icon = document.createElement("span"); icon.textContent = foodIcon(food);
+    const name = document.createElement("span"); name.className = "chip-name";
+    name.textContent = food.name + (food.sim ? " (simulation)" : "");
+    const stock = document.createElement("small"); stock.className = "chip-stock";
+    stock.textContent = !n ? "None in storage" : n <= LOW_STOCK ? `Low: ${n} left` : `${n} in storage`;
+    if (n && n <= LOW_STOCK) stock.classList.add("low");
+    row.append(icon, name, stock);
+    host.appendChild(row);
+  });
+}
+
+function updateFoodPreview(id) {
+  const s = stages[id];
+  if (!s || !s.cfg.food || !s.current) return;
+  const foodId = s.refs.food.value;
+  if (foodId) renderFood(s.cfg.food.viewer, s.cfg.food.caption, foodId);
+}
+
+function setMessage(id, text) {
+  const node = $(stages[id].cfg.message);
+  if (node) node.textContent = text;
+}
+
+function showToast(id, kind, title, detail = "") {
+  const t = stages[id].refs.toast;
+  t.innerHTML = "";
+  const strong = document.createElement("strong"); strong.textContent = title;
+  t.appendChild(strong);
+  if (detail) { const small = document.createElement("small"); small.textContent = detail; t.appendChild(small); }
+  t.className = `stage-toast show ${kind}`;
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove("show"), 3800);
+}
+
+function failureMessage(result, name) {
+  if (result.status === "no_food") return `You don't have food for ${name}!`;
+  if (result.status === "wrong_food") return `You don't have the correct food for ${name}!`;
+  const food = FoodRegistry.get(result.foodId);
+  return `Not enough ${food?.name || "food"} for ${name}. It needs ${portionsText(result.amount)} but you have ${result.have}.`;
+}
+function failureDetail(result) {
+  if (result.status === "no_food") return "Add food in Food Storage first.";
+  if (result.status === "wrong_food") {
+    const names = result.accepts.map(id => FoodRegistry.get(id)?.name).filter(Boolean);
+    return `Accepted food: ${names.join(", ")}.`;
+  }
+  return "Choose a smaller portion, or add more of this food in Food Storage.";
+}
+
+/* Feeding. Every path goes through the same checks: no food is consumed unless feeding succeeds. */
+function feedFromStage(id) {
+  const s = stages[id], c = s?.current;
+  if (!c || s.busy || !c.dietIds.length) return;
+  const r = s.refs;
+  const portion = clampInt(r.portion.value, 1, 3, 1);
+  r.portion.value = String(portion);
+
+  const result = FeedCore.resolveFeed({ dietIds: c.dietIds, inventory, selectedFoodId: r.food.value, portion });
+
+  if (result.status !== "fed") {
+    const text = failureMessage(result, c.name);
+    showToast(id, "error", text, failureDetail(result));
+    setMessage(id, text);
+    startReject(id);
+    playSound("deny");
+    addActivity(`Feeding stopped for ${c.name}: ${text}`);
+    return;
+  }
+
+  const food = FoodRegistry.get(result.foodId);
+  const applied = FeedCore.consume(inventory, result.foodId, result.amount);
+  inventory = applied.inventory;
+  const left = FeedCore.stockOf(inventory, result.foodId);
+
+  lastFed[c.name] = Date.now();
+  s.busy = true;
+  startFeedAnimation(id, result.foodId);
+  setTimeout(() => playSound("eat"), FEED_FLY * 1000);
+  setTimeout(() => playSound("success"), FEED_CHEW_END * 1000);
+  setTimeout(() => { s.busy = false; refreshStage(id); }, FEED_LOCK_MS);
+
+  let note;
+  if (publish({ action: "feed", creature: c.name, food: food.name, foodId: food.id, portion: result.amount, container: applied.containers[0] || null })) note = "Feeding command sent to the ESP32.";
+  else note = "Preview only: connect MQTT to dispense from the physical feeder.";
+
+  const text = `${c.name} ate ${portionsText(result.amount)} of ${food.name}. ${portionsText(left)} left in storage.`;
+  const detail = [result.substituted ? `${food.name} was used because the selected food had no stock.` : "", note].filter(Boolean).join(" ");
+  showToast(id, "success", `🍽 ${text}`, detail);
+  setMessage(id, `${text} ${note}`);
+  addActivity(`${c.name} fed ${portionsText(result.amount)} of ${food.name}.`);
+  updateCounts();
+}
+
+/* ---------- 3D feeding animation (runs inside the creature viewer) ---------- */
+function startReject(id) {
+  const st = viewers[stages[id].refs.viewerId];
+  if (st) st.reject = { start: performance.now() };
+}
+function cleanupFeedAnimation(st) {
+  const a = st.feedAnim;
+  if (a) {
+    if (a.mesh) { st.group.remove(a.mesh); disposeObject(a.mesh); }
+    a.sparkles.forEach(p => { st.group.remove(p.mesh); disposeObject(p.mesh); });
+  }
+  st.feedAnim = null;
+  st.group.scale.setScalar(1);
+  st.group.position.set(0, 0, 0);
+}
+function startFeedAnimation(id, foodId) {
+  const st = viewers[stages[id].refs.viewerId];
+  if (!st || !window.THREE || !st.mouth) return;
+  cleanupFeedAnimation(st);
+  const mesh = buildFoodMesh(FoodRegistry.get(foodId));
+  const from = new THREE.Vector3(st.mouth.x + 1.7, st.mouth.y + 1.9, 1.6);
+  const to = new THREE.Vector3(st.mouth.x, st.mouth.y, 0);
+  mesh.position.copy(from);
+  mesh.scale.setScalar(.85);
+  st.group.add(mesh);
+  st.feedAnim = { start: performance.now(), last: 0, mesh, from, to, sparkles: [], spawned: false, reduced: reduceMotion() };
+}
+function spawnSparkles(st, a, now) {
+  const geo = new THREE.SphereGeometry(.06, 8, 6);
+  for (let i = 0; i < 12; i++) {
+    const mat = new THREE.MeshBasicMaterial({ color: i % 2 ? 0xfde68a : 0xf472b6, transparent: true, opacity: 1 });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.copy(a.to).add(new THREE.Vector3((Math.random() - .5) * .4, Math.random() * .3, (Math.random() - .5) * .4));
+    st.group.add(mesh);
+    a.sparkles.push({
+      mesh, born: now, life: .9 + Math.random() * .4,
+      vel: new THREE.Vector3((Math.random() - .5) * 1.2, .8 + Math.random() * 1.2, (Math.random() - .5) * 1.2)
+    });
+  }
+}
+// Called every frame from the viewer's animation loop.
+function tickFeedAnim(st, now) {
+  const g = st.group;
+  if (st.reject) {
+    const t = (now - st.reject.start) / 1000;
+    if (t >= .8) { st.reject = null; g.rotation.z = 0; }
+    else g.rotation.z = Math.sin(t * Math.PI * 5) * .12 * (1 - t / .8);
+  }
+  const a = st.feedAnim;
+  if (!a) return;
+  const t = (now - a.start) / 1000;
+  const dt = a.last ? Math.min(.05, (now - a.last) / 1000) : 0;
+  a.last = now;
+
+  if (a.mesh) {
+    if (t < FEED_FLY) {
+      const k = easeInOut(t / FEED_FLY);
+      a.mesh.position.lerpVectors(a.from, a.to, k);
+      a.mesh.rotation.y += .12;
+      a.mesh.scale.setScalar(.85 * (1 - .55 * k));
+    } else {
+      g.remove(a.mesh); disposeObject(a.mesh); a.mesh = null;
+    }
+  }
+  if (!a.spawned && t >= FEED_FLY) { a.spawned = true; spawnSparkles(st, a, now); }
+
+  if (!a.reduced) {
+    if (t >= FEED_FLY && t < FEED_CHEW_END) {
+      const c = Math.sin((t - FEED_FLY) * Math.PI * 2 * 3);
+      g.scale.set(1 + .03 * c, 1 - .025 * c, 1 + .03 * c);
+      g.position.y = Math.max(0, c) * .05;
+    } else if (t >= FEED_CHEW_END && t < FEED_POP_END) {
+      const p = (t - FEED_CHEW_END) / (FEED_POP_END - FEED_CHEW_END);
+      g.scale.setScalar(1 + .07 * Math.sin(p * Math.PI));
+      g.position.y = 0;
+    } else if (t >= FEED_POP_END && g.scale.x !== 1) {
+      g.scale.setScalar(1); g.position.y = 0;
+    }
+  }
+
+  a.sparkles = a.sparkles.filter(p => {
+    const age = (now - p.born) / 1000;
+    if (age >= p.life) { g.remove(p.mesh); disposeObject(p.mesh); return false; }
+    p.mesh.position.addScaledVector(p.vel, dt);
+    p.mesh.material.opacity = 1 - age / p.life;
+    return true;
+  });
+  if (t >= FEED_DONE && !a.sparkles.length) {
+    g.scale.setScalar(1); g.position.y = 0; st.feedAnim = null;
+  }
+}
+
+/* ---------- custom creatures ---------- */
+window.loadCustomFoodOptions = () => {
+  const host = $("customFoodOptions"); if (!host) return;
+  const checked = new Set([...host.querySelectorAll("input:checked")].map(x => x.value));
+  host.innerHTML = "";
+  FoodRegistry.all().forEach((food, i) => {
+    const row = document.createElement("div"); row.className = "food-choice";
+    const label = document.createElement("label");
+    label.textContent = food.name + (food.sim ? " (simulation)" : "");
+    label.htmlFor = `custom-food-${i}`;
+    const input = document.createElement("input");
+    input.type = "checkbox"; input.id = `custom-food-${i}`; input.value = food.id; input.checked = checked.has(food.id);
+    row.append(label, input);
+    host.appendChild(row);
+  });
+};
+window.addCustomFoodOption = () => {
+  const value = $("extraCustomFood").value.trim(); if (!value) return;
+  const food = FoodRegistry.ensureCustom(value);
+  $("extraCustomFood").value = "";
+  loadCustomFoodOptions();
+  const box = document.querySelector(`#customFoodOptions input[value="${food.id}"]`);
+  if (box) box.checked = true;
+  refreshFoodDatalist();
+  saveState();
+};
+window.updateCustomPreview = () => {
+  if (!$("customCreatureViewer")) return;
+  renderCreature("customCreatureViewer", "customPreviewCaption", customSpec(), $("customName").value.trim() || "Your custom creature", true);
+};
+function customSpec() {
+  return {
+    kind: $("customShape").value.toLowerCase(),
+    color: hexToInt($("bodyColor").value), tailColor: hexToInt($("tailColor").value),
+    finColor: hexToInt($("finColor").value), description: $("customDescription").value
+  };
+}
+function specFromEntry(c) {
+  return {
+    kind: String(c.kind || "fish").toLowerCase(),
+    color: hexToInt(c.color), tailColor: hexToInt(c.tailColor), finColor: hexToInt(c.finColor),
+    description: c.description || ""
+  };
+}
+// Which built-in list a body shape belongs to when the player picks "Automatic".
+const COLLECTION_FOR_SHAPE = {
+  Fish: "Fish", Reptile: "Reptile", Amphibian: "Amphibian", Mammal: "Mammal", Bird: "Bird",
+  Insect: "Invertebrate", Spider: "Invertebrate", Crab: "Invertebrate",
+  Dinosaur: "Dinosaurs", Dragon: "Dragons", Monster: "Monsters"
+};
+// Adds a saved custom creature to its collection so it appears in that list and can be fed there.
+// Returns false (and changes nothing) if the name is already used in that collection.
+function registerCustomSpecies(c) {
+  if (!c.collection || c.collection === "Custom") return true;
+  const group = catalog[c.collection];
+  if (!group) return false;
+  if (group[c.name] && !group[c.name].custom) return false;
+  group[c.name] = {
+    diet: c.diet, kind: String(c.kind || "fish").toLowerCase(), custom: true,
+    color: hexToInt(c.color), tailColor: hexToInt(c.tailColor), finColor: hexToInt(c.finColor)
+  };
+  CREATURE_DIETS[`${c.collection}::${c.name}`] = [...c.foods];
+  return true;
+}
+window.saveCustomFish = () => {
+  const msg = $("creatorMessage");
+  const name = $("customName").value.trim();
+  if (!name) { msg.textContent = "Give your creature a name first."; return; }
+  const foods = [...document.querySelectorAll("#customFoodOptions input:checked")].map(x => x.value);
+  if (!foods.length) { msg.textContent = "Choose at least one food this creature will eat."; return; }
+  const shape = $("customShape").value;
+  const choice = $("customCollection").value;
+  const collection = choice === "auto" ? (COLLECTION_FOR_SHAPE[shape] || "Custom") : choice;
+  const entry = {
+    name, description: $("customDescription").value, kind: shape,
+    color: $("bodyColor").value, tailColor: $("tailColor").value, finColor: $("finColor").value,
+    diet: $("customDiet").value, foods, collection,
+    original: { color: $("bodyColor").value, tailColor: $("tailColor").value, finColor: $("finColor").value }
+  };
+  if (customCreatures.some(c => c.name.toLowerCase() === name.toLowerCase() && c.collection === collection)) {
+    msg.textContent = `You already saved a creature called ${name} in this collection. Choose another name.`; return;
+  }
+  if (!registerCustomSpecies(entry)) {
+    msg.textContent = `A creature called ${name} already exists in ${collection}. Choose another name.`; return;
+  }
+  customCreatures.push(entry);
+  msg.textContent = collection === "Custom"
+    ? `${name} saved to My Custom Creatures. Its diet is fixed to the foods you chose.`
+    : `${name} saved and added to ${collection}. Find it in that list on the Feed Creatures or Prehistoric / Mythical pages.`;
+  renderCustomList();
+  updateCounts();
+  refreshFoodDatalist();
+  addActivity(`Saved custom creature: ${name} (${collection}).`);
+};
+function renderCustomList() {
+  const host = $("customFishList"); host.innerHTML = "";
+  customCreatures.forEach((c, i) => {
+    const item = document.createElement("div"); item.className = "item";
+    const title = document.createElement("strong"); title.textContent = c.name;
+    const desc = document.createElement("p");
+    const names = c.foods.map(id => FoodRegistry.get(id)?.name).filter(Boolean).join(", ");
+    desc.textContent = `${c.kind} · ${c.diet} · Collection: ${c.collection === "Custom" ? "My custom creatures" : c.collection} · ${c.description || "No description added."}`;
+    const eats = document.createElement("small");
+    eats.textContent = `Eats: ${names || "nothing set"}`;
+    const view = document.createElement("button"); view.className = "secondary"; view.textContent = "View 3D model";
+    view.onclick = () => {
+      showPage("creator");
+      $("customName").value = c.name; $("customDescription").value = c.description;
+      $("customShape").value = c.kind; $("bodyColor").value = c.color; $("tailColor").value = c.tailColor; $("finColor").value = c.finColor;
+      updateCustomPreview();
+    };
+    const feed = document.createElement("button"); feed.className = "primary"; feed.textContent = "🍽 Feed this creature";
+    feed.onclick = () => showCustomFeed(i);
+    item.append(title, desc, eats, view, feed);
+    host.appendChild(item);
+  });
+}
+function showCustomFeed(index) {
+  const c = customCreatures[index]; if (!c) return;
+  const card = $("customFeedCard");
+  card.hidden = false;
+  showStage("customFeed", {
+    name: c.name, group: "Custom", dietLabel: c.diet, isCustom: true,
+    dietIds: [...c.foods],
+    spec: specFromEntry(c),
+    baseSpec: specFromEntry(c.original || c),
+    setColours: (body, accent) => {
+      const e = customCreatures[index];
+      e.color = body; e.tailColor = accent; e.finColor = accent;
+      registerCustomSpecies(e); saveState();
+    },
+    resetColours: () => {
+      const e = customCreatures[index], o = e.original || e;
+      e.color = o.color; e.tailColor = o.tailColor; e.finColor = o.finColor;
+      registerCustomSpecies(e); saveState();
+    }
+  });
+  card.scrollIntoView?.({ behavior: "smooth", block: "start" });
+}
+
+/* ---------- Three.js helpers ---------- */
+function disposeViewer(id) {
+  const old = viewers[id]; if (!old) return;
+  cancelAnimationFrame(old.frame);
+  old.renderer.forceContextLoss?.();
+  old.renderer.dispose();
+  old.host.innerHTML = "";
+  delete viewers[id];
+}
+function foodVisual(food) {
+  if (food?.shape === "crystal") return { shape: "crystal", color: 0x9be7ff };
+  switch (food?.category) {
+    case "plant": return { shape: "leaf", color: 0x54a65c };
+    case "fruit": return { shape: "fruit", color: 0xe5a33d };
+    case "nectar": return { shape: "fruit", color: 0xf2c94c };
+    case "fish": return { shape: "protein", color: 0x6fa8c9 };
+    case "invertebrate": return { shape: "protein", color: 0xe0856f };
+    case "insect": return { shape: "protein", color: 0xc47c55 };
+    case "meat": return { shape: "protein", color: 0xa84f45 };
+    case "fictional": return { shape: "energy", color: 0x55bde5 };
+    default: return { shape: "pellet", color: 0xb78a52 };
+  }
+}
+function buildFoodMesh(food) {
+  const v = foodVisual(food);
+  const group = new THREE.Group();
+  const material = new THREE.MeshStandardMaterial({ color: v.color, roughness: .58, metalness: v.shape === "energy" ? .3 : 0 });
+  if (v.shape === "leaf") {
+    const leaf = new THREE.Mesh(new THREE.SphereGeometry(.8, 24, 16), material);
+    leaf.scale.set(1, .12, .48); leaf.rotation.z = .4; group.add(leaf);
+    const vein = new THREE.Mesh(new THREE.CylinderGeometry(.018, .018, 1.45, 8), new THREE.MeshStandardMaterial({ color: 0xc5d99a }));
+    vein.rotation.z = Math.PI / 2 - .4; group.add(vein);
+  } else if (v.shape === "protein") {
+    for (let i = 0; i < 4; i++) {
+      const m = new THREE.Mesh(new THREE.SphereGeometry(.32, 18, 12), material);
+      m.position.set((i % 2) * .48 - .24, Math.floor(i / 2) * .35 - .17, 0);
+      m.scale.set(1, .7, .8); group.add(m);
+    }
+  } else if (v.shape === "fruit") {
+    const body = new THREE.Mesh(new THREE.SphereGeometry(.6, 24, 16), material);
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, .3, 8), new THREE.MeshStandardMaterial({ color: 0x5b7a32 }));
+    stem.position.y = .6; group.add(body, stem);
+  } else if (v.shape === "energy") {
+    group.add(new THREE.Mesh(new THREE.IcosahedronGeometry(.65, 1), material));
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(.95, .035, 8, 48), new THREE.MeshStandardMaterial({ color: 0x9be7ff, emissive: 0x167ca5 }));
+    ring.rotation.x = .8; group.add(ring);
+  } else if (v.shape === "crystal") {
+    material.flatShading = true;
+    const c1 = new THREE.Mesh(new THREE.OctahedronGeometry(.5, 0), material); c1.scale.set(.8, 1.5, .8);
+    const c2 = new THREE.Mesh(new THREE.OctahedronGeometry(.3, 0), material); c2.position.set(.4, -.2, .2);
+    group.add(c1, c2);
+  } else {
+    for (let i = 0; i < 7; i++) {
+      const pellet = new THREE.Mesh(new THREE.SphereGeometry(.18, 16, 12), material);
+      pellet.position.set(Math.cos(i * 2.4) * .55, (i % 3) * .18 - .2, Math.sin(i * 2.4) * .5);
+      group.add(pellet);
+    }
+  }
+  return group;
+}
+function renderFood(viewerId, captionId, foodId) {
+  const host = $(viewerId); if (!host || !window.THREE) return;
+  const food = FoodRegistry.get(foodId); if (!food) return;
+  disposeViewer(viewerId);
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(38, 1, .1, 50); camera.position.set(3, 2.2, 4.5); camera.lookAt(0,-.2,0);
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+  host.innerHTML = ""; host.appendChild(renderer.domElement);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x344455, 2));
+  const light = new THREE.DirectionalLight(0xffffff, 2); light.position.set(3, 5, 4); scene.add(light);
+  const group = new THREE.Group(); group.add(buildFoodMesh(food)); scene.add(group);
+  const state = { scene, camera, renderer, group, host, frame: 0 };
+  viewers[viewerId] = state;
+  const resize = () => {
+    const w = Math.max(1, host.clientWidth), h = Math.max(1, host.clientHeight);
+    renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+  };
+  resize(); state.resize = resize;
+  const animate = () => {
+    if (viewers[viewerId] !== state) return;
+    state.frame = requestAnimationFrame(animate);
+    group.rotation.y += .006;
+    renderer.render(scene, camera);
+  };
+  animate();
+  if ($(captionId)) $(captionId).textContent = `${food.name} · ${FOOD_CATEGORIES[food.category] || "Food"}${food.sim ? " · simulation item" : ""}`;
+}
+
+/* Diet config check: logs any creature with no diet or a food that does not exist. */
+function validateDietConfig() {
+  Object.entries(catalog).forEach(([group, creatures]) => {
+    Object.keys(creatures).forEach(name => {
+      const ids = CREATURE_DIETS[`${group}::${name}`];
+      if (!ids || !ids.length) console.warn(`AquaFeed: no diet configured for ${group} / ${name}`);
+      (ids || []).forEach(id => { if (!FoodRegistry.has(id)) console.warn(`AquaFeed: unknown food "${id}" in diet of ${name}`); });
+    });
+  });
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  loadState();
+  markNav("dashboard");
+  renderSoundToggle();
+  $("soundToggle").addEventListener("click", () => {
+    soundOn = !soundOn;
+    try { localStorage.setItem("aquafeed.sound", soundOn ? "on" : "off"); } catch (e) { /* storage unavailable */ }
+    renderSoundToggle();
+    if (soundOn) playSound("click");
+  });
+  Object.keys(STAGE_CONFIG).forEach(buildStage);
+  validateDietConfig();
+  updateCounts();
+  loadSpecies();
+  loadPrehistoric();
+  loadMythical();
+  loadCustomFoodOptions();
+  renderCustomList();
+  updateCustomPreview();
+  refreshFoodDatalist();
+  ["broker", "username", "topic"].forEach(key => $(key).addEventListener("change", saveState));
+  window.addEventListener("resize", () => Object.values(viewers).forEach(v => v.resize?.()));
+});
+
+function renderCreature(viewerId,captionId,spec,name,isCustom=false) {
+  const host=$(viewerId); if (!host || !window.THREE) { if ($(captionId)) $(captionId).textContent="3D preview requires Three.js and an internet connection."; return; }
+  disposeViewer(viewerId);
+  const scene=new THREE.Scene(); scene.background=null;
+  const camera=new THREE.PerspectiveCamera(34,1,0.1,100); camera.position.set(4.3,2.7,6.5); camera.lookAt(0,-.2,0);
+  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true}); renderer.setPixelRatio(Math.min(devicePixelRatio||1,2)); renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  host.innerHTML=""; host.appendChild(renderer.domElement);
+  const group=new THREE.Group(); scene.add(group);
+  scene.add(new THREE.HemisphereLight(0xcfeaff,0x2a3a4a,.95));
+  const key=new THREE.DirectionalLight(0xffffff,1.9); key.position.set(4,7,5); key.castShadow=true;
+  key.shadow.mapSize.width=1024; key.shadow.mapSize.height=1024; scene.add(key);
+  const fill=new THREE.DirectionalLight(0x9fd8ff,.4); fill.position.set(-5,3,3); scene.add(fill);
+  const rim=new THREE.PointLight(0x36bdf8,1.2); rim.position.set(-4,2,-3); scene.add(rim);
+  const mat=(color,rough=.72,metal=0)=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal});
+  const baseColor=new THREE.Color(spec.color||0x648b72);
+  const bodyMat=mat(baseColor,.55), bellyMat=mat(baseColor.clone().lerp(new THREE.Color(0xffffff),.22),.6), accent=mat(spec.tailColor||spec.finColor||0xd19b55,.5), dark=mat(0x202b31,.6);
+  const eyeMat=mat(0xf4f7fa,.18), eyeIris=mat(spec.eye||0xd9a22b,.35), pupil=mat(0x06090d,.2), glint=new THREE.MeshBasicMaterial({color:0xffffff});
+  const ell=(parent,m,x,y,z,sx,sy,sz,seg=24)=>{const o=new THREE.Mesh(new THREE.SphereGeometry(1,seg,Math.max(12,seg/2)),m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o;};
+  const cone=(parent,m,x,y,z,r1,r2,h,rotZ=0)=>{const o=new THREE.Mesh(new THREE.ConeGeometry(r1,h,12),m);o.position.set(x,y,z);o.rotation.z=rotZ;o.scale.set(1,1,r2/r1||1);o.castShadow=true;parent.add(o);return o;};
+  const limb=(parent,m,a,b,r=.12)=>{const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),d=new THREE.Vector3().subVectors(B,A);const o=new THREE.Mesh(new THREE.CylinderGeometry(r*.72,r,d.length(),12),m);o.position.copy(A).add(B).multiplyScalar(.5);o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());o.castShadow=true;parent.add(o);return o;};
+  const fin=(parent,m,x,y,z,scale=1,rot=0)=>{const o=new THREE.Mesh(new THREE.ConeGeometry(.42,1.05,4),m);o.position.set(x,y,z);o.rotation.z=rot;o.scale.set(scale,.75*scale,.12);o.castShadow=true;parent.add(o);return o;};
+  const eyes=(x=0.78,y=.52,z=.38)=>{for(const s of [-1,1]){ell(group,eyeMat,x,y,s*z,.15,.15,.09,32);ell(group,eyeIris,x+.045,y,s*(z+.05),.1,.1,.05,24);ell(group,pupil,x+.08,y,s*(z+.08),.052,.06,.03,16);ell(group,glint,x+.1,y+.045,s*(z+.1),.018,.018,.012,8);}};
+  const type=(spec.kind||"fish").toLowerCase();
+  const fishLike=["fish","axolotl"].includes(type);
+  if (fishLike) {
+    ell(group,bodyMat,0,0,0,1.35,.62,.55); ell(group,bellyMat,.12,-.31,0,.86,.24,.43);
+    ell(group,bodyMat,1.1,.05,0,.48,.4,.39);
+    fin(group,accent,-1.45,.05,0,1,.0); fin(group,accent,-.25,.52,0,.75,0);
+    fin(group,accent,-.2,-.5,0,.62,Math.PI);
+    fin(group,accent,.15,.02,.52,.55,Math.PI/2); fin(group,accent,.15,.02,-.52,.55,-Math.PI/2);
+    eyes(.98,.22,.34);
+    if(type==="axolotl"){for(let s of [-1,1])for(let i=0;i<3;i++)limb(group,accent,[.55,.05,s*.32],[.48,.38-i*.12,s*(.72+i*.05)],.055);}
+  } else if (type==="snake") {
+    for(let i=0;i<9;i++){const t=i/8;ell(group,bodyMat,-1.15+t*2.15,.08+Math.sin(t*Math.PI*2)*.2,0,.34-(t*.14),.26-(t*.1),.28-(t*.1));}
+    ell(group,bodyMat,1.12,.16,0,.48,.28,.3); eyes(1.36,.28,.22);
+    cone(group,accent,-1.42,.13,0,.18,.05,.5,-Math.PI/2);
+  } else if (type==="frog" || type==="newt") {
+    ell(group,bodyMat,0,0,0,1,.55,.7); ell(group,bodyMat,.8,.1,0,.52,.4,.48);
+    ell(group,bellyMat,.15,-.3,0,.68,.22,.5);
+    for(let s of [-1,1]){ell(group,bodyMat,.65,.48,s*.32,.22,.23,.2);ell(group,eyeMat,.72,.52,s*.43,.1,.11,.06);ell(group,pupil,.76,.53,s*.48,.045,.06,.03);
+      limb(group,bodyMat,[-.5,-.2,s*.4],[-.9,-.55,s*.72],.14);ell(group,bodyMat,-1,-.55,s*.72,.25,.1,.22);
+      limb(group,bodyMat,[.55,-.18,s*.38],[.95,-.52,s*.7],.13);}
+    if(type==="newt") ell(group,accent,-.3,.56,0,.8,.16,.5);
+  } else if (type==="turtle") {
+    ell(group,bodyMat,0,-.05,0,1,.42,.72); ell(group,accent,-.1,.36,0,1.02,.48,.78);
+    for(let x of [-.55,0,.55])for(let z of [-.35,.35])ell(group,bodyMat,x,.72,z,.3,.035,.25);
+    ell(group,bodyMat,1,.05,0,.38,.3,.32); eyes(1.16,.16,.22);
+    for(let s of [-1,1])for(let x of [-.55,.55])limb(group,bodyMat,[x,-.1,s*.48],[x-.12,-.48,s*.78],.16);
+  } else if (type==="croc") {
+    ell(group,bodyMat,0,0,0,1.25,.42,.48); ell(group,bodyMat,1.2,-.03,0,.65,.25,.34);
+    ell(group,bodyMat,1.6,-.12,0,.5,.16,.28);
+    for(let i=0;i<7;i++)cone(group,accent,-.7+i*.22,.42,0,.13,.05,.38);
+    for(let s of [-1,1])for(let x of [-.65,.65])limb(group,bodyMat,[x,-.12,s*.3],[x-.12,-.5,s*.65],.12);
+    eyes(1.05,.28,.24); cone(group,accent,-1.5,.06,0,.22,.08,.8,-Math.PI/2);
+  } else if (["pterosaur","dragon","easterndragon","mothra"].includes(type)) {
+    ell(group,bodyMat,0,0,0,.85,.42,.42); ell(group,bodyMat,.85,.22,0,.42,.3,.3); eyes(.99,.33,.22);
+    for(let s of [-1,1]){const wing=new THREE.Mesh(new THREE.BufferGeometry(),accent);const verts=new Float32Array([0,.2,0,-.2,1.5,s*.9,-.7,.1,s*1.4,-.1,-.2,s*.5]);wing.geometry.setAttribute("position",new THREE.BufferAttribute(verts,3));wing.geometry.setIndex([0,1,2,0,2,3]);wing.geometry.computeVertexNormals();wing.material.side=THREE.DoubleSide;wing.position.x=-.15;group.add(wing);}
+    limb(group,bodyMat,[-.2,-.25,.2],[-.4,-.8,.3],.1); limb(group,bodyMat,[.4,-.25,-.2],[.25,-.8,-.3],.1);
+    if(type==="dragon"||type==="easterndragon"){cone(group,accent,1.05,.57,.16,.12,.04,.42,.5);cone(group,accent,1.05,.57,-.16,.12,.04,.42,.5);}
+    if(type==="mothra"){ell(group,accent,-.8,.3,0,.55,.75,.12);ell(group,accent,-.8,-.35,0,.55,.55,.12);}
+    cone(group,bodyMat,-1.15,.05,0,.18,.05,.7,-Math.PI/2);
+  } else if (type==="mosasaur" || type==="plesio") {
+    ell(group,bodyMat,0,0,0,1.5,.42,.48); ell(group,bodyMat,1.3,.15,0,.7,.27,.28); ell(group,bodyMat,1.8,.02,0,.38,.16,.22);
+    for(let s of [-1,1])for(let x of [-.65,.65]){const f=ell(group,accent,x,-.34,s*.48,.42,.08,.19);f.rotation.z=-.25;}
+    cone(group,accent,-1.8,.08,0,.2,.04,.7,-Math.PI/2); eyes(1.65,.28,.2);
+  } else if (type==="kaiju" || type==="godzilla" || type==="threehead") {
+    ell(group,bodyMat,0,.25,0,.85,1.05,.58); ell(group,bodyMat,.15,1.22,0,.48,.5,.42);
+    for(let s of [-1,1]){limb(group,bodyMat,[-.55,.65,s*.3],[-1.05,-.05,s*.42],.22);limb(group,bodyMat,[.55,.65,s*.3],[1.05,-.05,s*.42],.22);limb(group,bodyMat,[-.4,-.45,s*.25],[-.5,-1.25,s*.3],.25);limb(group,bodyMat,[.4,-.45,s*.25],[.5,-1.25,s*.3],.25);}
+    eyes(.38,1.35,.34);
+    for(let i=0;i<5;i++)fin(group,accent,-.45-i*.22,1.1-i*.23,0,.8,0);
+    if(type==="threehead"){for(let s of [-1,1]){limb(group,bodyMat,[.2,1.35,s*.2],[.85,1.85,s*.45],.13);ell(group,accent,.9,1.9,s*.45,.32,.17,.18);}}
+    cone(group,bodyMat,-1.5,.2,0,.2,.04,.9,-Math.PI/2);
+  } else if (type==="mammal") {
+    // Quadruped: torso, head with snout and ears, four legs, tail
+    ell(group,bodyMat,0,.15,0,1.05,.6,.5); ell(group,bellyMat,.1,-.05,0,.8,.22,.42);
+    ell(group,bodyMat,.95,.45,0,.5,.45,.42); ell(group,bodyMat,1.25,.36,0,.32,.2,.22);
+    ell(group,dark,1.5,.38,0,.09,.08,.08);
+    for(const s of [-1,1]) ell(group,accent,.8,.9,s*.22,.13,.24,.06);
+    for(const s of [-1,1]) for(const x of [-.55,.55]) limb(group,bodyMat,[x,-.15,s*.3],[x,-.85,s*.3],.13);
+    limb(group,accent,[-1.0,.25,0],[-1.6,.75,0],.07);
+    eyes(.92,.52,.22);
+  } else if (type==="bird") {
+    // Bird: rounded body, head, beak, folded wings, tail, thin legs
+    ell(group,bodyMat,0,0,0,.7,.55,.5); ell(group,bellyMat,.15,-.2,0,.45,.3,.38);
+    ell(group,bodyMat,.7,.5,0,.36,.34,.32);
+    cone(group,accent,1.08,.48,0,.14,.04,.4,-Math.PI/2);
+    for(const s of [-1,1]) ell(group,accent,-.1,.1,s*.55,.55,.14,.35);
+    cone(group,accent,-.9,.1,0,.22,.04,.55,Math.PI/2+.25);
+    for(const s of [-1,1]) limb(group,dark,[0,-.45,s*.15],[0,-.95,s*.15],.04);
+    eyes(.8,.55,.22);
+  } else if (type==="insect") {
+    // Insect: three body segments, six legs, two antennae
+    ell(group,bodyMat,-.85,0,0,.42,.36,.36); ell(group,bodyMat,0,0,0,.45,.4,.4);
+    ell(group,bodyMat,.95,0,0,.5,.4,.4); ell(group,dark,1.45,.1,0,.28,.28,.28);
+    for(const s of [-1,1]) for(const x of [-.8,0,.8]) limb(group,bodyMat,[x,0,s*.25],[x,-.75,s*.55],.04);
+    for(const s of [-1,1]) limb(group,dark,[1.5,.3,s*.1],[2.0,.9,s*.35],.02);
+    eyes(1.5,.12,.2);
+  } else if (type==="spider") {
+    // Spider: two body parts and eight legs
+    ell(group,bodyMat,-.6,0,0,.55,.45,.45); ell(group,bodyMat,.55,.05,0,.45,.38,.4);
+    for(const s of [-1,1]) for(let i=0;i<4;i++) limb(group,dark,[-.4+i*.25,0,s*.2],[-.4+i*.5,-.55,s*1.0],.045);
+    eyes(.95,.2,.15);
+  } else if (type==="crab") {
+    // Crab: flat body, shell on the back, two claws, six walking legs
+    ell(group,bodyMat,0,0,0,.85,.4,.7); ell(group,bellyMat,0,-.2,0,.7,.15,.55);
+    ell(group,accent,-.2,.3,0,.45,.45,.45);
+    for(const s of [-1,1]){
+      limb(group,bodyMat,[.6,-.05,s*.45],[1.1,-.1,s*1.0],.09); ell(group,accent,1.25,-.1,s*1.1,.3,.22,.22);
+      for(let i=0;i<3;i++) limb(group,bodyMat,[-.3+i*.25,-.2,s*.5],[-.3+i*.25,-.5,s*1.0],.06);
+    }
+    eyes(.6,.4,.22);
+  } else {
+    // Dinosaur / theropod / herbivore / mutant / monster body plan
+    const long = ["longneck","spino"].includes(type);
+    ell(group,bodyMat,-.05,0,0,1.25,.72,.58);
+    ell(group,bodyMat,.95,.35,0,.62,.4,.42);
+    ell(group,bodyMat,1.42,.68,0,.58,.32,.34);
+    ell(group,bodyMat,1.83,.53,0,.35,.16,.29);
+    ell(group,bellyMat,.05,-.48,0,.85,.22,.45);
+    // Powerful hind legs, small or large forearms
+    for(let s of [-1,1]){limb(group,bodyMat,[-.62,-.25,s*.34],[-.72,-1.05,s*.42],.23);ell(group,bodyMat,-.82,-1.08,s*.42,.34,.12,.23);
+      limb(group,bodyMat,[.62,.12,s*.3],[.82,-.42,s*.42],type==="therizino"?.18:.12);}
+    cone(group,bodyMat,-1.65,.04,0,.25,.04,1.5,-Math.PI/2);
+    if(type==="herbivoredino"){ell(group,bodyMat,1.7,.78,0,.45,.34,.42);cone(group,accent,1.55,1.12,.15,.12,.04,.65,.5);cone(group,accent,1.55,1.12,-.15,.12,.04,.65,.5);}
+    if(type==="longneck"){const neck=ell(group,bodyMat,1.05,.9,0,.35,.9,.32);neck.rotation.z=-.45;ell(group,bodyMat,1.55,1.5,0,.5,.3,.32);}
+    if(type==="spino"){ell(group,accent,-.1,.85,0,.72,.8,.1);for(let i=0;i<7;i++)cone(group,accent,-.65+i*.22,1.1,0,.14,.04,.65);}
+    if(type==="armored"){for(let i=0;i<8;i++)cone(group,accent,-.8+i*.22,.62,0,.18,.05,.45);ell(group,accent,-1.9,.02,0,.32,.2,.2);}
+    if(type==="raptor"||type==="indominus"||type==="scorpios"){for(let i=0;i<6;i++)cone(group,accent,-.4+i*.25,.66,0,.12,.04,.35);limb(group,accent,[.9,-.1,.3],[1.2,-.38,.42],.07);}
+    if(type==="scorpios"){for(let s of [-1,1])cone(group,accent,.4,.3,s*.48,.22,.05,.65,.3);for(let i=0;i<4;i++)limb(group,accent,[-1.0-i*.1,.05,0],[-1.25-i*.12,.6+i*.18,0],.06);}
+    if(type==="therizino"){for(let s of [-1,1])for(let i=0;i<3;i++)cone(group,accent,1.0,-.35,s*.42, .045,.015,.6,-.7);}
+    if(type==="sailback"){ell(group,accent,-.1,.8,0,.85,.9,.07);}
+    eyes(1.72,.78,.25);
+    // horns / head crest
+    if(type==="indominus"||type==="scorpios"){for(let i=0;i<4;i++)cone(group,accent,1.1+i*.16,1.02,0,.09,.03,.32,.4);}
+    if(type==="indominus"){for(let i=0;i<5;i++)ell(group,accent,-.7+i*.32,.35,.54,.11,.07,.035);}
+  }
+  if (isCustom && spec.description) {
+    const d=spec.description.toLowerCase();
+    if(d.includes("horn")){cone(group,accent,1.2,1.05,.18,.14,.03,.55,.4);cone(group,accent,1.2,1.05,-.18,.14,.03,.55,.4);}
+    if(d.includes("spike")||d.includes("spiky"))for(let i=0;i<5;i++)cone(group,accent,-.5+i*.28,.65,0,.13,.03,.4);
+    if(d.includes("wing") && !["dragon","pterosaur"].includes(type))for(let s of [-1,1]){const w=ell(group,accent,-.1,.45,s*.8,.65,.12,.42);w.rotation.z=s*.5;}
+    if(d.includes("long tail"))cone(group,accent,-1.9,.05,0,.15,.02,1.4,-Math.PI/2);
+  }
+  const bodyBox=new THREE.Box3().setFromObject(group); const bodySize=bodyBox.getSize(new THREE.Vector3());
+  const mouth={x:bodyBox.max.x*.9, y:bodyBox.min.y+bodySize.y*.6};
+  group.rotation.y=-.35;
+  const floor=new THREE.Mesh(new THREE.CircleGeometry(2.6,48),new THREE.MeshBasicMaterial({color:0x17334a,transparent:true,opacity:.45}));floor.rotation.x=-Math.PI/2;floor.position.y=-1.35;group.add(floor);
+  const contact=new THREE.Mesh(new THREE.CircleGeometry(1.4,40),new THREE.MeshBasicMaterial({color:0x06121d,transparent:true,opacity:.22}));contact.rotation.x=-Math.PI/2;contact.position.y=-1.34;contact.scale.set(1.3,1,.8);group.add(contact);
+  const state={scene,camera,renderer,group,host,frame:0,mouth,feedAnim:null,reject:null};
+  viewers[viewerId]=state;
+  const resize=()=>{const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();};
+  resize(); state.resize=resize;
+  let dragging=false,lastX=0;
+  renderer.domElement.addEventListener("pointerdown",e=>{dragging=true;lastX=e.clientX;renderer.domElement.setPointerCapture(e.pointerId);});
+  renderer.domElement.addEventListener("pointerup",()=>dragging=false);
+  renderer.domElement.addEventListener("pointermove",e=>{if(dragging){group.rotation.y+=(e.clientX-lastX)*.012;lastX=e.clientX;}});
+  const animate=()=>{if(viewers[viewerId]!==state)return;state.frame=requestAnimationFrame(animate);if(!dragging)group.rotation.y+=.003;tickFeedAnim(state,performance.now());renderer.render(scene,camera);};
+  animate();
+  if($(captionId)) $(captionId).textContent=`${name} · Interactive procedural 3D model. Drag to rotate.`;
+}
+
+})();
+
+</script>
+</body>
+</html>
