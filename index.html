@@ -4,7 +4,14 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b1726">
-  <title>AquaFeed | Smart Creature Feeder</title>
+  <title>Creature Feed | Feed Dinosaurs, Sharks, Mammals, Birds and Mythical Creatures</title>
+  <meta name="description" content="Creature Feed: feed dinosaurs, sharks, extinct birds, mammals, birds, fish, reptiles and mythical creatures in an interactive 3D feeding game, and control a real smart feeder.">
+  <meta property="og:title" content="Creature Feed">
+  <meta property="og:description" content="Feed real and prehistoric creatures in 3D, and control a smart feeder.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://creaturefeed.com/">
+  <link rel="canonical" href="https://creaturefeed.com/">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E🦖%3C/text%3E%3C/svg%3E">
   <style>
 /* AquaFeed 2.0 design: deep ocean palette, soft depth, clear feedback states */
 *{box-sizing:border-box}
@@ -160,10 +167,8 @@ input[type=range]{accent-color:var(--accent)}
 .stage-toast.show{opacity:1;transform:none}
 .stage-toast strong{display:block;font-size:15px;color:#f8fafc}
 .stage-toast small{display:block;margin-top:4px;color:#cbd5e1;font-size:12.5px}
-.stage-toast.success{background:rgba(20,83,45,.96);border-color:#22c55e}
-.stage-toast.success strong{color:#dcfce7}
-.stage-toast.error{background:rgba(69,10,10,.96);border-color:#f87171}
-.stage-toast.error strong{color:#fee2e2}
+.stage-toast.success{border-left:4px solid #22c55e}
+.stage-toast.error{border-left:4px solid #f87171}
 .feed-bar{
   margin-top:12px;padding:14px;display:grid;gap:12px;
   background:linear-gradient(180deg,#10283f,#0b1d31);border:1px solid #2a4a6b;border-radius:12px;
@@ -229,6 +234,16 @@ footer{text-align:center;padding:26px;color:#7f97ae;font-size:13px;border-top:1p
 }
 .sound-toggle[aria-pressed="false"]{color:var(--muted);background:rgba(148,163,184,.1);border-color:rgba(148,163,184,.3)}
 
+.ai-quick{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.ai-quick button{margin:0;padding:9px 13px;font-size:13px}
+.ai-answer{
+  white-space:pre-wrap;font-family:inherit;line-height:1.6;color:#e2f0ff;margin:16px 0 0;
+  padding:16px;min-height:140px;background:#091a2c;border:1px solid #2a4a6b;border-radius:12px;
+}
+
+.finder{max-width:1100px;margin:14px auto 0;padding:0 20px}
+.finder input{max-width:520px}
+
 </style>
   <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -236,28 +251,34 @@ footer{text-align:center;padding:26px;color:#7f97ae;font-size:13px;border-top:1p
 <body>
 <header>
   <div>
-    <h1>🐟 AquaFeed</h1>
+    <h1>Creature Feed</h1>
     <p>Smart Multi-Species Feeding System</p>
   </div>
   <div class="header-actions">
-    <button type="button" id="soundToggle" class="sound-toggle" aria-pressed="true">🔊 Sound on</button>
+    <button type="button" id="soundToggle" class="sound-toggle" aria-pressed="false">Sound: off</button>
     <span id="connectionStatus" class="status offline">Offline</span>
   </div>
 </header>
 
 <nav aria-label="Main navigation">
   <button data-page="dashboard" onclick="showPage('dashboard')">Dashboard</button>
-  <button data-page="feeding" onclick="showPage('feeding')">Feed Creatures</button>
+  <button data-page="feeding" onclick="showPage('feeding')">Feeding</button>
   <button data-page="inventory" onclick="showPage('inventory')">Food Storage</button>
-  <button data-page="creator" onclick="showPage('creator')">Creature Creator</button>
-  <button data-page="prehistoric" onclick="showPage('prehistoric')">Prehistoric World</button>
-  <button data-page="mythical" onclick="showPage('mythical')">Mythical Collection</button>
+  <button data-page="creator" onclick="showPage('creator')">Species editor</button>
+  <button data-page="prehistoric" onclick="showPage('prehistoric')">Prehistoric species</button>
+  <button data-page="mythical" onclick="showPage('mythical')">Mythical species</button>
+  <button data-page="creatureai" onclick="showPage('creatureai')">CreatureAI</button>
 </nav>
+<div class="finder">
+  <label class="sr-only" for="creatureFinder">Find a creature</label>
+  <input id="creatureFinder" list="creatureList" placeholder="Find any creature, for example Zacian or T. rex" autocomplete="off">
+  <datalist id="creatureList"></datalist>
+</div>
 
 <main>
   <section id="dashboard" class="page active">
-    <h2>Welcome to AquaFeed</h2>
-    <p>Control your feeder and explore the 3D creature collection.</p>
+    <h2>Dashboard</h2>
+    <p>Manage feeding, food stock and species care for your feeder.</p>
 
     <div class="card project-intro">
       <h3>How the smart feeder works</h3>
@@ -296,7 +317,7 @@ footer{text-align:center;padding:26px;color:#7f97ae;font-size:13px;border-top:1p
       <button class="primary" onclick="connectMQTT()">Connect to ESP32</button>
       <p id="mqttMessage" class="message">Not connected</p>
     </div>
-    <div class="card"><h3>Recent Activity</h3><div id="activity">No activity yet.</div></div>
+    <div class="card"><h3>Activity log</h3><div id="activity">No activity yet.</div></div>
   </section>
 
   <section id="feeding" class="page">
@@ -362,7 +383,7 @@ footer{text-align:center;padding:26px;color:#7f97ae;font-size:13px;border-top:1p
   </section>
 
   <section id="creator" class="page">
-    <h2>🎨 Custom Creature Creator</h2>
+    <h2>Species editor</h2>
     <div class="card">
       <label for="customName">Creature name</label>
       <input id="customName" placeholder="Rainbow Dragon Fish" oninput="updateCustomPreview()">
@@ -374,7 +395,7 @@ footer{text-align:center;padding:26px;color:#7f97ae;font-size:13px;border-top:1p
         <option value="Dinosaur">Dinosaur</option><option value="Amphibian">Amphibian</option>
         <option value="Dragon">Dragon</option><option value="Monster">Giant monster</option>
         <option value="Mammal">Mammal</option><option value="Bird">Bird</option>
-        <option value="Insect">Insect</option><option value="Spider">Spider</option><option value="Crab">Crab</option>
+        <option value="Insect">Insect</option><option value="Spider">Spider</option><option value="Crab">Crab</option><option value="Shark">Shark</option>
       </select>
       <label for="customCollection">Add to collection</label>
       <select id="customCollection">
@@ -385,7 +406,8 @@ footer{text-align:center;padding:26px;color:#7f97ae;font-size:13px;border-top:1p
         <option value="Bird">Birds</option><option value="Invertebrate">Invertebrates</option>
         <option value="Dinosaurs">Prehistoric Dinosaurs</option><option value="Other Reptiles">Prehistoric Reptiles</option>
         <option value="Amphibians">Prehistoric Amphibians</option><option value="Monsters">Giant Monsters</option>
-        <option value="Dragons">Dragons</option>
+        <option value="Dragons">Dragons</option><option value="Sharks">Sharks</option>
+        <option value="Extinct Birds">Extinct Birds</option>
       </select>
       <div class="colour-grid">
         <div><label for="bodyColor">Body colour</label><input type="color" id="bodyColor" value="#0ea5e9" oninput="updateCustomPreview()"></div>
@@ -430,12 +452,14 @@ footer{text-align:center;padding:26px;color:#7f97ae;font-size:13px;border-top:1p
   </section>
 
   <section id="prehistoric" class="page">
-    <h2>🦖 Prehistoric World</h2>
+    <h2>Prehistoric species</h2>
     <div class="notice">Every prehistoric creature's FEED button sends a feed command to the physical feeder when MQTT is connected.</div>
     <label for="prehistoricGroup">Prehistoric creature group</label>
     <select id="prehistoricGroup" onchange="loadPrehistoric()">
       <option value="Dinosaurs">Dinosaurs</option><option value="Other Reptiles">Other Prehistoric Reptiles</option>
       <option value="Amphibians">Prehistoric Amphibians</option>
+      <option value="Sharks">Sharks and Megalodon</option>
+      <option value="Extinct Birds">Extinct Birds</option>
     </select>
     <label for="prehistoricSpecies">Select creature</label>
     <select id="prehistoricSpecies" onchange="showPrehistoricFood()"></select>
@@ -452,12 +476,13 @@ footer{text-align:center;padding:26px;color:#7f97ae;font-size:13px;border-top:1p
   </section>
 
   <section id="mythical" class="page">
-    <h2>🐉 Mythical Creature Collection</h2>
+    <h2>Mythical species</h2>
     <div class="notice">Every mythical creature's FEED button sends a feed command to the physical feeder when MQTT is connected.</div>
     <label for="mythicalGroup">Choose mythical creature category</label>
     <select id="mythicalGroup" onchange="loadMythical()">
       <option value="Dinosaurs">Mutant Dinosaurs</option><option value="Monsters">Giant Monsters</option>
       <option value="Dragons">Dragons</option>
+
     </select>
     <label for="mythicalSpecies">Select creature</label>
     <select id="mythicalSpecies" onchange="showMythicalFood()"></select>
@@ -472,9 +497,37 @@ footer{text-align:center;padding:26px;color:#7f97ae;font-size:13px;border-top:1p
       <p id="mythicalMessage" class="message">Select a creature to begin.</p>
     </div>
   </section>
+  <section id="creatureai" class="page">
+    <h2>CreatureAI</h2>
+    <p class="small-note">Ask how to build a home or display for any creature. CreatureAI works offline, from built-in guidance.</p>
+    <div class="card">
+      <label for="aiGroup">Collection</label>
+      <select id="aiGroup" onchange="fillAiSpecies()"></select>
+      <label for="aiSpecies">Creature</label>
+      <select id="aiSpecies"></select>
+      <h3>Quick answers</h3>
+      <div class="ai-quick">
+        <button class="primary" data-ai="">Full build plan</button>
+        <button class="secondary" data-ai="size">Size</button>
+        <button class="secondary" data-ai="temperature">Temperature</button>
+        <button class="secondary" data-ai="humidity">Humidity</button>
+        <button class="secondary" data-ai="substrate">Substrate</button>
+        <button class="secondary" data-ai="water">Water</button>
+        <button class="secondary" data-ai="light">Light</button>
+        <button class="secondary" data-ai="decor">Hides and enrichment</button>
+        <button class="secondary" data-ai="feeding">Feeding</button>
+        <button class="secondary" data-ai="safety">Safety</button>
+        <button class="secondary" data-ai="cleaning">Cleaning</button>
+      </div>
+      <label for="aiQuestion">Or ask your own question</label>
+      <input id="aiQuestion" placeholder="e.g. what temperature does it need?">
+      <button class="secondary" id="aiAsk">Ask CreatureAI</button>
+      <pre id="aiAnswer" class="ai-answer">Choose a creature to begin.</pre>
+    </div>
+  </section>
 </main>
 
-<footer><p>AquaFeed © 2026 | IoT Smart Feeding Project</p></footer>
+<footer><p>Creature Feed © 2026 | Feeding and care management for IoT smart feeders</p></footer>
 <script>
 /* AquaFeed diet configuration (central file).
 
@@ -503,6 +556,9 @@ footer{text-align:center;padding:26px;color:#7f97ae;font-size:13px;border-top:1p
     meat: "Meat & prey",
     custom: "Your own foods"
   };
+
+  // What each food is, shown to the player.
+  const FOOD_NOTES = {"goldfish_pellets": "Sinking or floating pellets formulated for goldfish.", "fish_flakes": "Flakes for everyday fish, floating on the surface.", "betta_pellets": "Small high-protein pellets for bettas.", "micro_pellets": "Very small pellets for tiny fish like guppies.", "marine_pellets": "Pellets for saltwater fish, rich in marine protein.", "cichlid_pellets": "Larger pellets for cichlids such as angelfish and oscars.", "koi_pellets": "Large, high-protein pellets for pond fish like koi.", "wheat_germ_pellets": "Plant-based pellets used as a koi and pond fish staple.", "algae_flakes": "Flakes made from algae, for herbivorous and omnivorous fish.", "spirulina_flakes": "Flakes with spirulina algae for colour and plant protein.", "vegetable_flakes": "Flakes made from vegetables, for plant-eating fish.", "aquatic_turtle_pellets": "Pellets for aquatic turtles, balanced for shell growth.", "axolotl_pellets": "Sinking pellets formulated for axolotls.", "crested_gecko_diet": "Powdered complete diet mixed with water for crested geckos.", "brine_shrimp": "Live or frozen brine shrimp, a common fish and amphibian food.", "dried_brine_shrimp": "Dried brine shrimp, a long-lasting protein snack.", "daphnia": "Tiny water fleas, a natural food for small fish.", "mysis_shrimp": "Frozen mysis shrimp, a protein food for marine fish.", "bloodworms": "Larvae of midges, rich in protein for fish and newts.", "shrimp": "Shrimp pieces, a protein treat for larger fish and turtles.", "small_aquatic_invertebrates": "A mixed food of small water animals like snails and crustaceans.", "snails": "Small snails, a natural food for skinks and some fish.", "earthworms": "Live or frozen earthworms, a classic protein food for frogs and salamanders.", "fish_pieces": "Chopped fish, a protein food for fish-eating animals.", "marine_algae": "Dried marine algae for herbivorous saltwater fish.", "seaweed_sheets": "Dried seaweed sheets, a plant food for fish and tangs.", "aquatic_plants": "Live or fresh aquatic plants for turtles and waterfowl.", "leafy_greens": "Fresh dark leafy greens such as kale, rocket and dandelion.", "vegetables": "Mixed fresh vegetables, cut into bite-sized pieces.", "collard_greens": "Collard greens, a calcium-rich leafy vegetable for iguanas.", "squash": "Squash flesh, a sweet vegetable for reptiles and tortoises.", "grasses": "Fresh grass and hay-like grasses for grazing animals.", "weeds": "Safe wild weeds such as dandelion and plantain.", "ferns": "Fern fronds, the leafy food of many plant-eating dinosaurs. Simulation item.", "cycad_leaves": "Cycad fronds, tough leaves eaten by some dinosaurs. Simulation item.", "conifer_branches": "Needles and twigs from conifer trees. Simulation item.", "leaves": "Broadleaf foliage from forest trees. Simulation item.", "seeds": "Seeds and nuts from plants. Simulation item.", "fruit": "Fresh fruit, a sweet food for many animals.", "fruit_mix": "A mix of chopped fruits, for birds, parrots and crested geckos.", "nectar": "Sugary flower nectar. Simulation item.", "crickets": "Live or dried crickets, the most common insect food for reptiles and frogs.", "mealworms": "Mealworm larvae, a high-fat insect food.", "dubia_roaches": "Dubia roaches, a nutritious, easy-to-keep feeder insect.", "silkworms": "Silkworm larvae, a soft-bodied insect food for tree frogs.", "flies": "Small flies, fed to insect-eating frogs and mantises.", "flightless_fruit_flies": "Tiny fruit flies for very small frogs and young animals.", "springtails": "Tiny springtails, a natural food for small dart frogs.", "dried_insects": "Dried insects, a long-lasting protein for fish and birds.", "insect_larvae": "Insect larvae, a protein food for fish and reptiles.", "insects": "Mixed insects of the kind found in the wild. Simulation item.", "frozen_rodent": "Frozen then thawed mouse or rat, fed to snakes and large lizards. Keeper-supervised.", "frozen_chick": "Frozen then thawed day-old chick, fed to monitors and large reptiles. Keeper-supervised.", "meat": "Raw meat chunks for simulated predators. Simulation item.", "meat_large": "Large prey animal, the food of big predators. Simulation item.", "meat_small": "Small prey animal, the food of small predators. Simulation item.", "squid": "Squid, a food for sharks and marine reptiles. Simulation item.", "dog_kibble": "Complete dry dog food.", "cat_food": "Complete dry cat food.", "rabbit_pellets": "Fibre-rich pellets formulated for rabbits.", "guinea_pig_pellets": "Pellets formulated for guinea pigs, with added vitamin C.", "hamster_mix": "A seed and pellet mix for hamsters.", "horse_pellets": "Compound feed pellets for horses.", "layer_pellets": "Complete feed pellets for laying hens.", "parrot_pellets": "Complete pellets for parrots, balanced for birds.", "duck_pellets": "Pellets formulated for ducks.", "hay": "Dried grass hay, the main food for rabbits and guinea pigs.", "carrots": "Fresh carrots, a crunchy vegetable treat.", "peas": "Fresh or frozen peas, a vegetable for birds and small animals.", "bird_seed": "A mix of seeds for budgies, pigeons and chickens.", "millet_spray": "Millet seed on a stalk, a favourite treat for small birds.", "sunflower_seeds": "Sunflower seeds, a fatty treat for birds and hamsters.", "bramble_leaves": "Fresh bramble leaves, the food of stick insects.", "apple_slices": "Apple slices without seeds, a sweet treat for many animals.", "cooked_chicken": "Plain cooked chicken with no seasoning, a protein treat for dogs and cats."};
 
   const F = (id, name, category, extra = {}) => ({ id, name, category, ...extra });
 
@@ -602,7 +658,7 @@ footer{text-align:center;padding:26px;color:#7f97ae;font-size:13px;border-top:1p
   ];
 
   /* ---------- Food registry (built-in foods plus player-created foods) ---------- */
-  const byId = new Map(FOOD_TYPES.map(f => [f.id, Object.freeze({ ...f })]));
+  const byId = new Map(FOOD_TYPES.map(f => [f.id, Object.freeze({ ...f, desc: FOOD_NOTES[f.id] || "" })]));
   const norm = s => String(s).trim().toLowerCase().replace(/\s+/g, " ");
   const slug = s => norm(s).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "food";
 
@@ -709,6 +765,8 @@ footer{text-align:center;padding:26px;color:#7f97ae;font-size:13px;border-top:1p
     "Monsters::Mothra": ["nectar", "fruit"],
     "Monsters::Rodan": ["fish_pieces", "meat_small"],
     "Monsters::Skullcrawler": ["meat", "meat_large"],
+    "Monsters::Zacian": ["meat_large"],
+    "Monsters::Zamazenta": ["meat", "meat_small"],
 
     // Other prehistoric reptiles (simulation)
     "Other Reptiles::Plesiosaurus": ["fish_pieces", "squid"],
@@ -727,6 +785,21 @@ footer{text-align:center;padding:26px;color:#7f97ae;font-size:13px;border-top:1p
     "Dragons::Western Dragon": ["meat", "meat_large"],
     "Dragons::Eastern Dragon": ["fish_pieces", "fruit"],
     "Dragons::Wyvern": ["meat"],
+
+
+    // Sharks (creature feed)
+    "Sharks::Great White Shark": ["fish_pieces", "squid", "meat"],
+    "Sharks::Hammerhead Shark": ["squid", "fish_pieces"],
+    "Sharks::Whale Shark": ["fish_pieces", "small_aquatic_invertebrates"],
+    "Sharks::Tiger Shark": ["fish_pieces", "meat", "squid"],
+    "Sharks::Megalodon": ["meat_large", "fish_pieces", "meat"],
+
+    // Extinct birds
+    "Extinct Birds::Gargantuavis": ["meat_small", "meat"],
+    "Extinct Birds::Dodo": ["fruit", "seeds", "leaves"],
+    "Extinct Birds::Moa": ["leaves", "grasses"],
+    "Extinct Birds::Phorusrhacos": ["meat_small", "meat"],
+    "Extinct Birds::Argentavis": ["fish_pieces", "meat_small"],
 
     // Mammals (real pets)
     "Mammal::Dog": ["dog_kibble", "cooked_chicken", "carrots"],
@@ -872,6 +945,491 @@ footer{text-align:center;padding:26px;color:#7f97ae;font-size:13px;border-top:1p
 
 </script>
 <script>
+/* CreatureAI: an offline guide to building enclosures and displays.
+   It answers from the notes below (no internet or service needed).
+   Real animals get enclosure guidance. Prehistoric, shark and mythical creatures
+   cannot live in an enclosure, so they get a display build plan instead.
+   These are general starting points. Always confirm with a vet or an experienced keeper
+   before housing a live animal. */
+(function (root) {
+  "use strict";
+
+  // Background for each prehistoric, shark and mythical creature. Shown first when CreatureAI answers.
+  const FACTS = {
+    "Tyrannosaurus rex": "A large predatory dinosaur that lived in western North America about 68–66 million years ago.",
+    "Velociraptor": "A small, feathered predatory dinosaur from Mongolia, about 75–71 million years ago, roughly the size of a turkey.",
+    "Triceratops": "A large plant-eating dinosaur from North America, about 68–66 million years ago, with three facial horns and a bony frill.",
+    "Stegosaurus": "A plant-eating dinosaur from the Late Jurassic, about 155–150 million years ago, known for its back plates and tail spikes.",
+    "Brachiosaurus": "A huge long-necked plant-eater from the Late Jurassic, about 154 million years ago, found in North America and Africa.",
+    "Spinosaurus": "A large dinosaur from North Africa, about 99–93 million years ago, with a sail on its back and a diet that included fish.",
+    "Ankylosaurus": "An armoured plant-eating dinosaur from North America, about 68–66 million years ago, with a club at the end of its tail.",
+    "Parasaurolophus": "A plant-eating duck-billed dinosaur from North America, about 76–73 million years ago, with a long hollow crest.",
+    "Pachycephalosaurus": "A plant-eating dinosaur from North America, about 70–66 million years ago, with a thick, domed skull.",
+    "Carnotaurus": "A predatory dinosaur from South America, about 72–69 million years ago, with horns above its eyes.",
+    "Dilophosaurus": "A predatory dinosaur from the Early Jurassic, about 193 million years ago, with a pair of thin crests on its head.",
+    "Allosaurus": "A large predatory dinosaur from the Late Jurassic, about 155–145 million years ago, found in North America.",
+    "Pteranodon": "A flying reptile (a pterosaur, not a dinosaur) from North America, about 86–84 million years ago.",
+    "Mosasaurus": "A giant marine reptile (not a dinosaur) that lived in Late Cretaceous seas, about 82–66 million years ago.",
+    "Dimetrodon": "A sail-backed reptile from the Early Permian, about 290–272 million years ago. It lived before the dinosaurs and is not a dinosaur.",
+    "Deinosuchus": "A giant crocodile relative (not a dinosaur) from North America, about 82–73 million years ago.",
+    "Plesiosaurus": "A marine reptile (not a dinosaur) from the Early Jurassic, about 200 million years ago, with four paddle-like flippers.",
+    "Ichthyosaurus": "A dolphin-shaped marine reptile (not a dinosaur) from the Early Jurassic, about 200 million years ago.",
+    "Pterodactyl": "A general name for flying reptiles (pterosaurs, not dinosaurs) from the Mesozoic era.",
+    "Titanoboa": "A giant snake from the Paleocene, about 60 million years ago, from South America, estimated at about 12–13 m long.",
+    "Sarcosuchus": "A giant crocodile relative (not a dinosaur) from the Early Cretaceous, about 110 million years ago, from Africa.",
+    "Prionosuchus": "A large amphibian from the Carboniferous and Permian periods, from before the dinosaurs.",
+    "Diplocaulus": "A small amphibian from the Permian, about 280 million years ago, with a boomerang-shaped head.",
+    "Beelzebufo": "A giant frog from Madagascar, about 70 million years ago, about 40 cm long.",
+    "Eryops": "A large amphibian from the Early Permian, about 290 million years ago, from before the dinosaurs.",
+    "Great White Shark": "A living shark found in coastal and open seas, growing to about 6 m long.",
+    "Hammerhead Shark": "A living shark with a wide, flattened head, found in warm seas.",
+    "Whale Shark": "The largest living fish, found in warm oceans, which feeds mainly on plankton and small animals.",
+    "Tiger Shark": "A living shark found in tropical and warm seas, known for eating a wide range of food.",
+    "Megalodon": "An extinct giant shark that lived about 23–3.6 million years ago. Estimates suggest it grew to around 15 m.",
+    "Gargantuavis": "A large bird from the Late Cretaceous, about 70 million years ago, known from fossils in southern France.",
+    "Dodo": "A flightless bird from Mauritius, extinct since the late 1600s, and a well-known example of human-caused extinction.",
+    "Moa": "A group of flightless birds from New Zealand, hunted to extinction after people arrived around 1,000 years ago.",
+    "Phorusrhacos": "A large flightless predatory bird from South America, about 15–2.5 million years ago.",
+    "Argentavis": "A huge flying bird from Argentina, about 6 million years ago, with a wingspan of about 6–7 m.",
+    "Godzilla": "Godzilla is a giant sea monster of the Creature Feed world. It is said to rise from the ocean and shake the land, and its roar can be heard far inland.",
+    "King Ghidorah": "King Ghidorah is a three-headed golden dragon of the Creature Feed world. It is said to arrive from the stars and to fly with great power across the sky.",
+    "Mothra": "Mothra is a giant guardian moth of the Creature Feed world. Its people tell that it protects the island and lays its eggs deep in the forest.",
+    "Rodan": "Rodan is a giant winged creature of the Creature Feed world. It is said to stir up storms as it flies over mountains and seas.",
+    "Kong": "Kong is a giant ape that rules a remote jungle island in the Creature Feed world. It is said to be bigger than any other beast there.",
+    "Indominus rex": "Indominus rex is a powerful hybrid dinosaur of the Creature Feed world, said to have been bred in a secret laboratory.",
+    "Indoraptor": "Indoraptor is a fast, dark-coloured hybrid raptor of the Creature Feed world, said to hunt at night.",
+    "Tyrannosaurus rex (Jurassic films)": "This Tyrannosaurus rex is a giant tyrannosaur of the Creature Feed world, said to roam the jungle islands.",
+    "Giganotosaurus (Dominion)": "Giganotosaurus is a giant predatory dinosaur of the Creature Feed world, said to hunt across the wide plains.",
+    "Therizinosaurus (Dominion)": "Therizinosaurus is a huge clawed plant-eater of the Creature Feed world, said to forage quietly through the forests.",
+    "Zacian": "Zacian is a legendary wolf of the Creature Feed world, said to appear in times of great need. Its silver coat is said to shine in the moonlight.",
+    "Zamazenta": "Zamazenta is a legendary wolf of the Creature Feed world, said to guard its people with a strong, armoured coat.",
+    "Scorpios Rex": "Scorpios Rex is a giant scorpion-like beast of the Creature Feed world, said to strike across whole valleys with its tail.",
+    "Skullcrawler": "Skullcrawler is a giant burrowing beast of the Creature Feed world, said to dig long tunnels beneath cities.",
+    "Western Dragon": "The Western Dragon is a dragon of European legend in the Creature Feed world. It has wings and a long body, and is said to guard hoards of gold in mountain caves.",
+    "Eastern Dragon": "The Eastern Dragon is a dragon of Chinese legend in the Creature Feed world. It is long and serpent-like, and is said to bring rain to the fields.",
+    "Wyvern": "The Wyvern is a two-legged winged dragon of European legend in the Creature Feed world. It is said to hunt from the air and nest in high cliffs.",
+  };
+
+  const TOPICS = [
+    { key: "size", words: ["size", "space", "big", "large", "small", "how much room", "dimension"] },
+    { key: "temperature", words: ["heat", "temp", "warm", "hot", "cold", "heater", "lamp"] },
+    { key: "humidity", words: ["humid", "mist", "damp", "moist", "dry"] },
+    { key: "substrate", words: ["substrate", "bedding", "floor", "sand", "soil", "gravel", "mulch", "paper"] },
+    { key: "water", words: ["water", "filter", "tank", "pond", "swim", "clean water"] },
+    { key: "light", words: ["light", "uvb", "bulb", "timer", "day"] },
+    { key: "decor", words: ["hide", "shelter", "cave", "plant", "decor", "enrich", "toy", "perch", "climb"] },
+    { key: "feeding", words: ["food", "eat", "diet", "feed", "meal"] },
+    { key: "safety", words: ["safe", "escape", "lid", "predator", "danger", "risk", "bite", "venom"] },
+    { key: "cleaning", words: ["clean", "hygiene", "poop", "smell", "mess"] }
+  ];
+
+  // Notes for each group. Used when a creature has no species-specific note.
+  const GROUP_NOTES = {
+    Fish: {
+      title: "Aquarium",
+      size: "Choose a tank for the adult size of the species. Most community fish need at least 60 cm (about 60 litres).",
+      temperature: "Match the species. Tropical fish usually need 24–27 °C with a heater and thermometer.",
+      humidity: "Not needed. Aquariums are open water; keep a lid on to stop fish jumping and to reduce evaporation.",
+      substrate: "Fine sand or smooth gravel. Avoid sharp gravel, which damages barbels and bottom-dwellers.",
+      water: "Use dechlorinated water. Run a filter rated for 4–5 times the tank volume, change 25% of the water weekly, and test ammonia, nitrite and nitrate until the tank is cycled.",
+      decor: "Live or silk plants, rocks and caves so fish can hide and feel safe.",
+      light: "8–10 hours a day on a timer. Live plants need stronger light.",
+      safety: "Keep a secure lid on. Never add untreated tap water. Do not overstock: crowding causes stress and disease.",
+      cleaning: "Vacuum the gravel during water changes and remove uneaten food within a few minutes."
+    },
+    Reptile: {
+      title: "Vivarium (reptile terrarium)",
+      size: "Make it as big as possible. Most lizards need at least 90 cm long; large species need 120 cm or more.",
+      temperature: "Create a gradient: a warm basking spot at one end and a cool end at the other, with a thermostat to keep temperatures steady.",
+      humidity: "Match the species. Desert species stay dry; tropical species need a damp hide and regular misting.",
+      substrate: "Use safe, non-loose bedding such as tiles, reptile carpet or paper towel for young animals. Loose sand can cause dangerous blockages if eaten.",
+      water: "Give a shallow water bowl that is large enough to soak in and that is cleaned every day.",
+      decor: "At least two hides (one on the warm side, one on the cool side), branches to climb and a varied layout.",
+      light: "Most diurnal lizards need UVB lighting, replaced on the manufacturer's schedule, plus a timer for 10–12 hours of light.",
+      safety: "Use a secure mesh or glass lid with locks. Keep cables away from the animal so it cannot chew them.",
+      cleaning: "Spot-clean waste daily and do a full clean every few weeks with reptile-safe disinfectant, rinsed well."
+    },
+    Amphibian: {
+      title: "Amphibian tank or vertical terrarium",
+      size: "Most frogs and newts are happy in a tank of at least 45 × 45 × 60 cm. Tree frogs benefit from tall enclosures.",
+      temperature: "Keep the temperature in the species range, usually 20–26 °C, with no extremes.",
+      humidity: "Keep humidity high (often 50–70%). Mist daily and provide a moist area.",
+      substrate: "Use coconut fibre or soil that holds moisture. Avoid gravel for aquatic species, which they can swallow.",
+      water: "Provide a clean, dechlorinated water dish or a shallow pool. Aquatic species need a filter with low flow.",
+      decor: "Live or artificial plants, cork bark and broad leaves to climb or hide under.",
+      light: "Low-intensity light on a timer. Many amphibians dislike strong light.",
+      safety: "Use a tight-fitting lid. Amphibians skin is sensitive, so wash your hands before and after handling and never handle with lotions on.",
+      cleaning: "Remove waste daily and replace the water in the dish every day."
+    },
+    Mammal: {
+      title: "Home, pen or hutch",
+      size: "Provide a large area with space to run or climb. Small mammals need the biggest enclosure you can fit into the room.",
+      temperature: "Keep the home between about 18–24 °C and out of direct sun and draughts.",
+      humidity: "Keep humidity moderate and the bedding dry to prevent respiratory problems.",
+      substrate: "Use paper-based or aspen bedding for small mammals. Avoid cedar and pine, which can irritate the lungs.",
+      water: "Provide a fresh water bottle or heavy bowl, checked every day.",
+      decor: "Hides, tunnels, chew toys and places to climb. Enrichment reduces stress and boredom.",
+      light: "Natural daylight, with a normal day and night cycle.",
+      safety: "Check for gaps where the animal could escape or be trapped. Keep out of reach of predators and toxic plants.",
+      cleaning: "Spot-clean daily and do a full clean weekly, using pet-safe cleaners."
+    },
+    Bird: {
+      title: "Aviary or cage",
+      size: "Choose the largest cage you can fit. Birds need room to flap and fly; wider is more important than tall.",
+      temperature: "Keep the room steady, about 18–24 °C, away from draughts and cooking fumes.",
+      humidity: "Normal room humidity is usually fine. Bathing water helps many species.",
+      substrate: "Use a removable tray lined with paper. Never use cat litter or wood chips that can be eaten.",
+      water: "Give fresh water and a bowl or bath that is cleaned daily.",
+      decor: "Perches of different widths and materials, a food bowl away from the toilet area, and toys to keep the bird busy.",
+      light: "Daylight through a window, plus a regular night of darkness and quiet.",
+      safety: "Never use non-stick cookware (PTFE) near birds, because its fumes are fatal to them. Keep doors and windows closed and check for toxic plants.",
+      cleaning: "Clean the tray and food bowls daily and wash the cage fully every week."
+    },
+    Invertebrate: {
+      title: "Ventilated invertebrate enclosure",
+      size: "Choose a container with enough floor space for the animal to move freely, and enough height for climbers.",
+      temperature: "Keep warm but not hot, usually 20–28 °C depending on the species.",
+      humidity: "Set humidity for the species. Tropical species need damp substrate; desert species need it dry.",
+      substrate: "Use coco fibre, soil or sand matched to the species, kept just moist.",
+      water: "Provide a shallow dish with stones so the animal can drink without drowning.",
+      decor: "Hides, climbing branches or cork, and fresh plants where the species eats them.",
+      light: "Normal room light is fine. Most invertebrates do not need special lamps.",
+      safety: "Use a mesh lid that allows airflow but does not let the animal escape. Some spiders bite and some species have venom, so check before handling.",
+      cleaning: "Remove uneaten food and waste every day. Replace the substrate when it smells or grows mould."
+    },
+    Sharks: {
+      title: "Shark reconstruction (shown as a display, as sharks need open ocean)",
+      plan: [
+        "Sharks are huge and need open ocean, so build a display rather than an enclosure.",
+        "Use a display case or shadow box about 60 × 40 × 40 cm, with a blue back panel.",
+        "Make the shark from card, foam or 3D-printed parts, scaled to fit, with the fins showing clearly.",
+        "Add a sand floor, coral or rock pieces, and hang the shark on clear fishing line so it appears to swim.",
+        "Light the scene from above with a soft LED strip. Add a label with the species name, length and diet."
+      ]
+    },
+    "Extinct Birds": {
+      title: "Extinct bird reconstruction (shown as a display)",
+      plan: [
+        "This bird lived in the past and is extinct, so build a museum-style reconstruction.",
+        "Use a glass case or open plinth about 60 × 60 × 80 cm, scaled to the bird's real size.",
+        "Build the bird from wire, foam and feathers or paper, shaping the body, neck and legs to match its skeleton.",
+        "Create a landscape with grass, rocks and simple plants, and add a label with its name, habitat and diet.",
+        "Light from above and one side to show the shape of the feathers."
+      ]
+    },
+    Dinosaurs: {
+      title: "Dinosaur reconstruction (extinct, so it is shown as a display)",
+      plan: [
+        "Dinosaurs were real animals that died out about 66 million years ago, so show them as a reconstruction rather than housing them in an enclosure.",
+        "Use a base board about 90 × 60 cm. Build the land with plaster or modelling clay, adding rocks and valleys.",
+        "Make plants from paper, wire and paint. Ferns and cycads suit most dinosaur scenes.",
+        "Place the model on a raised platform so it stands out, and paint a backdrop of sky and distant hills.",
+        "Add a label with the name, period, size and diet. Use warm lighting to bring the scene to life."
+      ]
+    },
+    "Other Reptiles": {
+      title: "Prehistoric reptile reconstruction (extinct, so it is shown as a display)",
+      plan: [
+        "These reptiles lived in the past and are extinct, so show them as a reconstruction in a display case.",
+        "Use a case about 80 × 40 × 40 cm. For marine reptiles, use a blue-green backdrop and clear resin water.",
+        "Build the model from foam or clay over a wire frame, painted with realistic colours.",
+        "Add rocks, sand or water surfaces and a label with the name, period and diet.",
+        "Light the case from above to show the body shape clearly."
+      ]
+    },
+    Amphibians: {
+      title: "Prehistoric amphibian reconstruction (extinct, so it is shown as a display)",
+      plan: [
+        "These amphibians lived in the past and are extinct, so show them as a reconstruction in a display.",
+        "Use a shallow tray or case about 60 × 40 × 30 cm with a water surface for the model to rest near.",
+        "Make the model from clay or foam, painted in muted swamp colours.",
+        "Add reeds, mud, and a label with the name, period and diet.",
+        "Use soft, low lighting to suggest a swamp setting."
+      ]
+    },
+    Monsters: {
+      title: "Mythical monster display",
+      plan: [
+        "This is a mythical monster, so build a showpiece rather than an enclosure.",
+        "Use a display shelf or case about 90 × 50 × 50 cm. Build a city or landscape around the model for scale.",
+        "Make the model from foam, card and paint. Use a sturdy base and mount it securely.",
+        "Light from below and one side for dramatic effect. Add a label with the name and its signature traits.",
+        "Keep the display out of reach of children and pets, because small parts can come loose."
+      ]
+    },
+    Dragons: {
+      title: "Dragon display",
+      plan: [
+        "Dragons are a mythical creature, so build a display piece rather than an enclosure.",
+        "Use a shelf or case about 80 × 50 × 50 cm. Build a rocky ledge or cave for the dragon to rest on.",
+        "Make the dragon from foam, clay or 3D-printed parts. Add wings with a light wire frame.",
+        "Paint scales in layers and use metallic paint for highlights.",
+        "Light from above with a warm glow. Add a label with the name and its habitat."
+      ]
+    }
+  };
+
+  // Notes for specific real species. These override the group notes.
+  const SPECIES_NOTES = {
+    "Goldfish": {
+      size: "A common goldfish needs at least 150 litres because it grows large. A fancy goldfish needs at least 60 litres per fish.",
+      temperature: "Goldfish prefer cool water, about 18–22 °C. They do not need a heater.",
+      water: "Use a strong filter and change water often. Goldfish produce a lot of waste, so the tank must be bigger and cleaner than you might expect.",
+      substrate: "Smooth gravel or sand. Goldfish sift the substrate, so avoid sharp pieces."
+    },
+    "Betta Fish": {
+      size: "At least 20 litres for one betta, with a lid. Bettas must live alone, because males fight.",
+      temperature: "Keep the water at 24–27 °C with a heater and thermometer.",
+      water: "Use a gentle filter, since bettas dislike strong currents. Change 25% of the water weekly.",
+      decor: "Plants with broad leaves and places to rest, because bettas breathe air from the surface."
+    },
+    "Leopard Gecko": {
+      size: "At least 90 × 45 × 45 cm for one adult. A larger enclosure is better.",
+      temperature: "Warm hide on the hot side at about 30–32 °C, cool side at 24–26 °C. Keep the enclosure dry.",
+      humidity: "Keep humidity low, around 30–40%. A shallow water dish is enough.",
+      substrate: "Use tiles, paper towel or reptile carpet. Avoid loose sand, which can cause dangerous impaction.",
+      light: "UVB is helpful but not essential. A normal day and night cycle is important."
+    },
+    "Bearded Dragon": {
+      size: "At least 120 × 60 × 60 cm for an adult, larger is better.",
+      temperature: "Basking spot at 38–43 °C, cool end at 24–29 °C, night at about 18–21 °C.",
+      humidity: "Keep humidity low, about 30–40%.",
+      light: "A UVB tube (10.0 or equivalent) across the enclosure, replaced on schedule, and a heat lamp over the basking spot.",
+      substrate: "Tiles or reptile carpet. Avoid loose sand, especially for young dragons."
+    },
+    "Ball Python": {
+      size: "At least 120 × 60 × 60 cm for an adult.",
+      temperature: "Hot end at 31–33 °C, cool end at 24–27 °C, with a thermostat.",
+      humidity: "Keep humidity at 50–60%, with a damp hide to help shedding.",
+      substrate: "Cypress mulch or coconut fibre, deep enough to burrow.",
+      decor: "A hide on the hot side and another on the cool side, plus a branch to climb.",
+      safety: "Use a locking lid. Ball pythons are escape artists. Feed only frozen-thawed prey that has been properly thawed to room temperature."
+    },
+    "Corn Snake": {
+      size: "At least 90 × 45 × 45 cm for an adult.",
+      temperature: "Warm end at 29–32 °C, cool end at 24–26 °C.",
+      humidity: "Keep humidity around 40–60%.",
+      substrate: "Aspen shavings or cypress mulch, kept dry and changed often.",
+      safety: "Use a locking lid. Feed frozen-thawed prey only."
+    },
+    "Axolotl": {
+      size: "At least 60 litres for one axolotl, and more for more than one.",
+      temperature: "Keep the water cold, about 16–18 °C. Axolotls get stressed in warm water.",
+      water: "Use a gentle sponge filter with low flow. Change water regularly and keep it very clean.",
+      substrate: "Use no gravel, or large smooth stones too big to swallow, because axolotls can swallow small pieces.",
+      light: "Keep lighting dim. Strong light stresses axolotls."
+    },
+    "White's Tree Frog": {
+      size: "A tall vertical terrarium about 45 × 45 × 60 cm for one frog.",
+      temperature: "Day about 24–28 °C, night about 20–22 °C.",
+      humidity: "Keep humidity at 50–70%. Mist daily.",
+      substrate: "Coconut fibre or soil that holds moisture.",
+      decor: "Live plants, cork bark and broad leaves to climb on."
+    },
+    "Budgie": {
+      size: "At least 60 × 45 × 45 cm for one budgie. Pairs and flocks need more.",
+      temperature: "Keep the room about 18–24 °C.",
+      decor: "Several perches of different widths, a bell or mirror-free toys, and a bath dish.",
+      safety: "Never use non-stick cookware near birds. Fumes from PTFE can kill them quickly."
+    },
+    "Chicken": {
+      size: "Inside the coop at least 0.37 m² per bird, and an outdoor run of at least 0.92 m² per bird.",
+      temperature: "Chickens cope with cold better than heat. Provide shade and ventilation in summer.",
+      substrate: "Dry bedding such as wood shavings or straw, changed regularly.",
+      safety: "Make the coop predator-proof with a secure latch and wire mesh that foxes and rats cannot pull through."
+    },
+    "Guinea Pig": {
+      size: "At least 120 × 60 cm for two guinea pigs. More room is always better.",
+      temperature: "Keep between about 18–22 °C. Guinea pigs overheat easily.",
+      substrate: "Paper-based or aspen bedding. Avoid cedar and pine.",
+      decor: "Plenty of hay and hides. Hay should be available all the time.",
+      feeding: "Provide unlimited hay, plus a small amount of pellets and fresh vegetables. Guinea pigs cannot make their own vitamin C, so they need it from fresh food."
+    },
+    "Rabbit": {
+      size: "A pen of at least 3 m² for daily exercise, with a hutch or shelter inside.",
+      temperature: "Keep between about 16–21 °C. Rabbits overheat above about 25 °C.",
+      substrate: "Paper-based bedding. Avoid cedar and pine.",
+      decor: "Tunnels, chew toys and places to hide.",
+      feeding: "Unlimited hay is the main food. Add a small amount of rabbit pellets and fresh leafy greens."
+    },
+    "Hamster": {
+      size: "At least 80 × 50 cm for a Syrian hamster. Syrian hamsters must live alone.",
+      temperature: "Keep between about 18–24 °C, away from direct sun.",
+      substrate: "Deep bedding, 15–20 cm, so the hamster can dig.",
+      decor: "A wheel with a solid surface, tunnels and a hiding box.",
+      feeding: "A hamster mix as the main food, with fresh vegetables and a little fruit. Remove fresh food each day to prevent it rotting."
+    },
+    "Hermit Crab": {
+      size: "At least 40 litres for two or three crabs, and bigger is better.",
+      temperature: "Keep between 24–29 °C.",
+      humidity: "Keep humidity high, about 70–80%, with a moist corner.",
+      substrate: "Deep sand, 10–15 cm, kept damp enough to hold burrows.",
+      water: "A fresh-water dish and a salt-water dish, both large enough to climb into.",
+      decor: "Many shells of different sizes so the crab can change when it grows."
+    },
+    "Tarantula": {
+      size: "About 30 × 20 cm for an adult Chilean rose tarantula, with more height for climbing.",
+      temperature: "Keep between about 22–28 °C.",
+      humidity: "Keep the substrate lightly damp in one corner, dry elsewhere.",
+      substrate: "5–10 cm of coco fibre or soil that can be dug into.",
+      water: "A shallow water dish, cleaned daily.",
+      safety: "Tarantulas can bite and some species have strong venom. Handle rarely and carefully, and wash your hands afterwards."
+    },
+    "Stick Insect": {
+      size: "A tall mesh cage at least 45 cm high, with room for branches.",
+      temperature: "Keep around 20–25 °C.",
+      humidity: "Moderate humidity. Mist lightly every few days.",
+      substrate: "Paper towel or coco fibre, changed often.",
+      decor: "Fresh bramble or privet leaves in a water tube, replaced every few days.",
+      feeding: "Only fresh food plants that the species eats. Remove and replace leaves as they wilt."
+    },
+    "Praying Mantis": {
+      size: "A ventilated enclosure about 30 × 30 × 45 cm.",
+      temperature: "Keep around 24–28 °C.",
+      humidity: "Mist lightly every few days; mantises drink from droplets.",
+      decor: "Sticks and plants to climb and hunt from.",
+      feeding: "Live insects such as crickets or flies, sized to the mantis."
+    },
+    "Dog": {
+      size: "A secure yard or a daily walk, and a crate or bed in a quiet room for rest.",
+      temperature: "Keep indoors between about 18–24 °C and provide shade and water outdoors.",
+      decor: "Toys, a bed away from draughts, and chews that are safe for dogs.",
+      safety: "Check fences and gates. Keep away from toxic foods such as chocolate, grapes and onions.",
+      feeding: "A complete dog food, with fresh water always available."
+    },
+    "Cat": {
+      size: "A safe indoor home with vertical space: shelves, cat trees and window perches.",
+      temperature: "Keep indoors between about 18–24 °C with a warm bed away from draughts.",
+      substrate: "Unscented clumping litter in a litter tray that is cleaned daily.",
+      decor: "Scratching posts, climbing spaces and toys to play with.",
+      safety: "Keep windows secure and avoid lilies and other toxic plants.",
+      feeding: "A complete cat food, with fresh water always available."
+    },
+    "Horse": {
+      size: "A paddock with enough grass or hay, and shelter from wind and rain. Horses need room to move every day.",
+      temperature: "Horses tolerate cold well. Provide shade and fresh water in heat.",
+      substrate: "Clean, dry bedding in the stable if the horse is stabled.",
+      safety: "Check fences for sharp wire and keep poisonous plants out of the paddock.",
+      feeding: "Mostly forage (grass or hay), with fresh water always available. Introduce changes to diet slowly."
+    }
+  };
+
+  const FALLBACK = {
+    title: "Enclosure",
+    size: "Choose the largest enclosure you can fit the species into.",
+    temperature: "Match the temperature to the species' natural habitat.",
+    humidity: "Match humidity to the natural habitat.",
+    substrate: "Use safe, clean bedding that suits the species.",
+    water: "Give clean, fresh water every day.",
+    decor: "Include hides, climbing spots and enrichment.",
+    light: "Use a day and night cycle.",
+    safety: "Use a secure lid and check for hazards.",
+    cleaning: "Clean waste daily and do a deep clean regularly."
+  };
+
+  const FIELD_LABELS = {
+    size: "Size", temperature: "Temperature", humidity: "Humidity", substrate: "Substrate",
+    water: "Water", decor: "Hides and enrichment", light: "Light", safety: "Safety", cleaning: "Cleaning", feeding: "Feeding"
+  };
+  const ORDER = ["size", "temperature", "humidity", "substrate", "water", "decor", "light", "feeding", "safety", "cleaning"];
+
+  function notesFor(creature) {
+    const group = GROUP_NOTES[creature.group] || {};
+    const species = SPECIES_NOTES[creature.name] || {};
+    return { group, species, merged: { ...FALLBACK, ...group, ...species } };
+  }
+
+  function isDisplayOnly(creature) {
+    return Boolean(GROUP_NOTES[creature.group]?.plan);
+  }
+
+  function topicFor(question) {
+    const q = String(question || "").toLowerCase();
+    for (const topic of TOPICS) if (topic.words.some(w => q.includes(w))) return topic.key;
+    return null;
+  }
+
+  function backgroundFor(creature) {
+    return FACTS[creature.name] || "";
+  }
+
+  // A full guide, written as plain paragraphs.
+  function fullPlan(creature) {
+    const { group, merged } = notesFor(creature);
+    const background = backgroundFor(creature);
+    if (isDisplayOnly(creature)) {
+      return [
+        background,
+        group.plan.join(" "),
+        "When it is finished, add a short label with the name and a few facts, so visitors know what they are looking at."
+      ].filter(Boolean).join("\n\n");
+    }
+    const setup = [merged.size, merged.temperature, merged.humidity].filter(Boolean).join(" ");
+    const home = [merged.substrate, merged.water, merged.decor, merged.light].filter(Boolean).join(" ");
+    const care = [merged.feeding, merged.safety, merged.cleaning].filter(Boolean).join(" ");
+    return [
+      setup,
+      home,
+      care,
+      "Run the setup for a few weeks before adding the animal, so the temperature and water settle. Check these details with a vet or an experienced keeper for this exact species."
+    ].filter(Boolean).join("\n\n");
+  }
+
+  // Answers one question in natural sentences.
+  function answer(creature, question) {
+    if (!creature || !creature.name) return "Pick a creature and I'll walk you through how to set up its home or display.";
+    const topic = topicFor(question);
+    if (!topic) return fullPlan(creature);
+    const { merged } = notesFor(creature);
+    const background = backgroundFor(creature);
+    if (isDisplayOnly(creature)) {
+      if (topic === "feeding") {
+        return [background, `For food, ${creature.name} eats ${creature.dietLabel ? creature.dietLabel.toLowerCase() : "its usual diet"}. The feed bar lists exactly which foods it accepts.`].filter(Boolean).join("\n\n");
+      }
+      return fullPlan(creature);
+    }
+    if (topic === "feeding") return merged.feeding || "Offer a varied diet suited to the species. The feed bar lists the foods this creature accepts.";
+    return merged[topic] || FALLBACK[topic] || "Ask an experienced keeper for advice on this part of the setup.";
+  }
+
+  /* Reads a custom creature's description and returns the features the 3D model should show.
+     Example: "a colourful fish with sharp razor spikes" -> rainbow body + razor spikes. */
+  const COLOURS = {
+    red: 0xdc2626, orange: 0xf97316, yellow: 0xfacc15, gold: 0xd4a017, green: 0x22c55e,
+    blue: 0x2563eb, purple: 0x9333ea, violet: 0x7c3aed, pink: 0xec4899, black: 0x111827,
+    white: 0xf8fafc, silver: 0xcbd5e1, teal: 0x14b8a6, cyan: 0x22d3ee, brown: 0x8b5a2b
+  };
+  function describe(text) {
+    const d = String(text || "").toLowerCase();
+    const has = re => re.test(d);
+    const f = {
+      spikes: has(/razor|blade|sharp|serrated/) ? "razor" : has(/spike|spiky|spine|spiny|thorn/) ? "normal" : "none",
+      horns: has(/\bhorns?\b/) ? (has(/\bone horn\b|\bsingle horn\b|\bunicorn\b/) ? 1 : 2) : 0,
+      wings: has(/\bwings?\b/),
+      crest: has(/\bcrest|\bmohawk|\bfrill|\bruff\b/),
+      fins: has(/\bfins?\b|\bdorsal\b/),
+      longTail: has(/long tail|tail is long|long, thin tail|whip tail|long whip/),
+      stripes: has(/\bstripe|\bstriped|\bzebra|\bbanded/),
+      spots: has(/\bspot|\bspotted|\bdotted|\bdots?\b/),
+      rainbow: has(/rainbow|iridescent|multi-?colou?r|prismatic|colou?rful|many colou?rs/),
+      glow: has(/glow|bioluminesc|luminous|neon|shining|shimmer/),
+      claws: has(/\bclaws?\b|\btalons?\b/),
+      bigEyes: has(/big eyes|large eyes|huge eyes|bulging eyes|giant eyes/),
+      accentColour: null
+    };
+    const part = "(fins?|tail|spikes?|horns?|wings?|crest|stripes?|spots?)";
+    const m = d.match(new RegExp(`\\b(${Object.keys(COLOURS).join("|")})\\s+${part}\\b`));
+    if (m) f.accentColour = COLOURS[m[1]];
+    return f;
+  }
+
+  const api = { answer, fullPlan, topicFor, isDisplayOnly, TOPICS, describe, FACTS };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  else root.CreatureAI = api;
+})(typeof window !== "undefined" ? window : globalThis);
+
+</script>
+<script>
 /* AquaFeed 2.0: creature catalogue, procedural 3D models, inventory-checked feeding and MQTT controls.
    Diets live in diets.js; feeding rules live in feedCore.js. Load order: diets.js, feedCore.js, app.js.
    3D models are generated locally with Three.js primitives; no external model files needed. */
@@ -934,6 +1492,20 @@ const catalog = {
     "Praying Mantis": {diet:"Carnivore",kind:"insect",color:0x9aa86a},
     "Tarantula": {diet:"Carnivore",kind:"spider",color:0x4a3a2a}
   },
+    "Sharks": {
+    "Great White Shark": {diet:"Carnivore",kind:"shark",color:0x9fb3c2},
+    "Hammerhead Shark": {diet:"Carnivore",kind:"shark",color:0x6b7f8e},
+    "Whale Shark": {diet:"Filter feeder",kind:"shark",color:0x4a6a8a},
+    "Tiger Shark": {diet:"Carnivore",kind:"shark",color:0x7a8a8c},
+    "Megalodon": {diet:"Carnivore",kind:"shark",color:0x51606d}
+  },
+  "Extinct Birds": {
+    "Gargantuavis": {diet:"Carnivore",kind:"bird",color:0x7a5c44},
+    "Dodo": {diet:"Herbivore",kind:"bird",color:0x8f9a7e},
+    "Moa": {diet:"Herbivore",kind:"bird",color:0x9c7a52},
+    "Phorusrhacos": {diet:"Carnivore",kind:"bird",color:0x6b5a4a},
+    "Argentavis": {diet:"Carnivore",kind:"bird",color:0x5f5448}
+  },
   Dinosaurs: {
     "Tyrannosaurus rex": {diet:"Carnivore",kind:"dino",color:0x73805a},
     "Velociraptor": {diet:"Carnivore",kind:"raptor",color:0x7d9a62},
@@ -953,6 +1525,8 @@ const catalog = {
     "Deinosuchus": {diet:"Carnivore",kind:"croc",color:0x64765b}
   },
   Monsters: {
+    "Zacian": {diet:"Carnivore",kind:"wolf",color:0x9fb3c8,tailColor:0x5f6b7a},
+    "Zamazenta": {diet:"Carnivore",kind:"wolf",color:0x6f7684,tailColor:0x3e4450},
     "Scorpios Rex": {diet:"Carnivore (fictional)",kind:"scorpios",color:0x6d765d,fiction:true},
     "Indominus rex": {diet:"Carnivore (fictional)",kind:"indominus",color:0xc6c0a7,fiction:true},
     "Indoraptor": {diet:"Carnivore (fictional)",kind:"raptor",color:0x343d3a,fiction:true},
@@ -1048,8 +1622,8 @@ const foodIcon = food => ({
   invertebrate: "🦐", insect: "🦗", meat: "🍖", fictional: "✦", custom: "🧪"
 }[food?.category] || "🍽");
 /* ---------- sound effects: generated in the browser, no audio files needed ---------- */
-let soundOn = true;
-try { soundOn = localStorage.getItem("aquafeed.sound") !== "off"; } catch (e) { soundOn = true; }
+let soundOn = false;
+try { soundOn = localStorage.getItem("aquafeed.sound") === "on"; } catch (e) { soundOn = false; }
 let audioCtx = null;
 function getAudio() {
   const AC = window.AudioContext || window.webkitAudioContext;
@@ -1097,7 +1671,7 @@ function playSound(name) {
 }
 function renderSoundToggle() {
   const b = $("soundToggle"); if (!b) return;
-  b.textContent = soundOn ? "🔊 Sound on" : "🔇 Sound off";
+  b.textContent = soundOn ? "Sound: on" : "Sound: off";
   b.setAttribute("aria-pressed", String(soundOn));
 }
 
@@ -1218,6 +1792,72 @@ function refreshFoodDatalist() {
     list.appendChild(opt);
   });
 }
+
+/* ---------- find any creature ---------- */
+const PAGE_FOR_GROUP = {
+  Fish: "feeding", Reptile: "feeding", Amphibian: "feeding", Mammal: "feeding", Bird: "feeding", Invertebrate: "feeding",
+  Dinosaurs: "prehistoric", "Other Reptiles": "prehistoric", Amphibians: "prehistoric", Sharks: "prehistoric", "Extinct Birds": "prehistoric",
+  Monsters: "mythical", Dragons: "mythical"
+};
+const FINDER_ALIASES = { "t rex": "Tyrannosaurus rex", "t. rex": "Tyrannosaurus rex", "trex": "Tyrannosaurus rex", "tyrannosaurus": "Tyrannosaurus rex" };
+function allCreatureNames() {
+  const out = [];
+  Object.keys(catalog).forEach(g => Object.keys(catalog[g]).forEach(name => out.push({ group: g, name })));
+  return out;
+}
+function findCreature(query) {
+  const q = String(query || "").trim().toLowerCase();
+  if (!q) return null;
+  const wanted = (FINDER_ALIASES[q] || q).toLowerCase();
+  const all = allCreatureNames();
+  return all.find(c => c.name.toLowerCase() === wanted)
+      || all.find(c => c.name.toLowerCase().startsWith(wanted))
+      || all.find(c => c.name.toLowerCase().includes(wanted))
+      || null;
+}
+function openCreature(query) {
+  const hit = findCreature(query);
+  const finder = $("creatureFinder");
+  if (!hit) { finder.setCustomValidity?.(""); finder.title = `No creature called "${query}"`; return; }
+  const page = PAGE_FOR_GROUP[hit.group] || "feeding";
+  showPage(page);
+  if (page === "feeding") {
+    $("animalGroup").value = hit.group; loadSpecies();
+    $("species").value = hit.name; loadFoods();
+  } else if (page === "prehistoric") {
+    $("prehistoricGroup").value = hit.group; loadPrehistoric();
+    $("prehistoricSpecies").value = hit.name; showPrehistoricFood();
+  } else {
+    $("mythicalGroup").value = hit.group; loadMythical();
+    $("mythicalSpecies").value = hit.name; showMythicalFood();
+  }
+  finder.value = hit.name;
+}
+function fillCreatureFinder() {
+  const list = $("creatureList"); if (!list) return;
+  list.innerHTML = "";
+  allCreatureNames().forEach(c => {
+    const o = document.createElement("option"); o.value = c.name; o.label = c.group; list.appendChild(o);
+  });
+}
+
+/* ---------- CreatureAI page ---------- */
+function fillAiGroups() {
+  const sel = $("aiGroup"); if (!sel) return;
+  sel.innerHTML = "";
+  Object.keys(catalog).forEach(g => {
+    const o = document.createElement("option"); o.value = g; o.textContent = g; sel.appendChild(o);
+  });
+  fillAiSpecies();
+}
+window.fillAiSpecies = () => fillSpecies("aiSpecies", $("aiGroup").value);
+window.askAi = question => {
+  const group = $("aiGroup").value, name = $("aiSpecies").value;
+  const data = optionsFor(group)[name];
+  const out = $("aiAnswer");
+  if (!data) { out.textContent = "Choose a creature first."; return; }
+  out.textContent = window.CreatureAI.answer({ name, group, dietLabel: data.diet }, question);
+};
 
 function markNav(id) {
   document.querySelectorAll("nav button[data-page]").forEach(b => {
@@ -1354,7 +1994,7 @@ function buildStage(id) {
         <select id="${id}Food" data-role="food"></select>
         <label class="sr-only" for="${id}Portion">Portions</label>
         <input id="${id}Portion" data-role="portion" type="number" min="1" max="3" value="1">
-        <button type="button" class="feed-btn" data-role="feed">🍽 FEED</button>
+        <button type="button" class="feed-btn" data-role="feed">Feed</button>
       </div>
     </div>`;
   const q = sel => host.querySelector(sel);
@@ -1371,14 +2011,20 @@ function buildStage(id) {
   s.refs.food.addEventListener("change", () => updateFoodPreview(id));
   s.refs.portion.addEventListener("change", () => { s.refs.portion.value = String(clampInt(s.refs.portion.value, 1, 3, 1)); });
   s.refs.feed.addEventListener("click", () => feedFromStage(id));
-  const recolour = () => {
-    const c = s.current; if (!c || !c.setColours) return;
-    playSound("click");
-    c.setColours(s.refs.colourBody.value, s.refs.colourAccent.value);
-    showStage(id, { ...c, spec: withColours(c.spec, s.refs.colourBody.value, s.refs.colourAccent.value) });
+  const recolour = save => {
+    const c = s.current; if (!c) return;
+    const body = s.refs.colourBody.value, accent = s.refs.colourAccent.value;
+    if (!recolourLive(id, body, accent)) showStage(id, { ...c, spec: withColours(c.spec, body, accent) });
+    c.spec = withColours(c.spec, body, accent);
+    if (save && c.setColours) {
+      c.setColours(body, accent);
+      playSound("click");
+    }
   };
-  s.refs.colourBody.addEventListener("change", recolour);
-  s.refs.colourAccent.addEventListener("change", recolour);
+  s.refs.colourBody.addEventListener("input", () => recolour(false));
+  s.refs.colourAccent.addEventListener("input", () => recolour(false));
+  s.refs.colourBody.addEventListener("change", () => recolour(true));
+  s.refs.colourAccent.addEventListener("change", () => recolour(true));
   s.refs.colourReset.addEventListener("click", () => {
     const c = s.current; if (!c || !c.resetColours) return;
     c.resetColours();
@@ -1399,7 +2045,7 @@ function showStage(id, creature) {
   if (!creature.dietIds.length) {
     setMessage(id, `${creature.name} has no diet configured yet, so it cannot be fed.`);
   } else if (cfg.realFeeding) {
-    setMessage(id, `${creature.name} · ${creature.dietLabel}. Choose a food and portion, then press FEED.`);
+    setMessage(id, `${creature.name} · ${creature.dietLabel}. Choose a food and portion, then press Feed.`);
   }
   refreshStage(id);
   updateFoodPreview(id);
@@ -1469,6 +2115,16 @@ function updateFoodPreview(id) {
   if (foodId) renderFood(s.cfg.food.viewer, s.cfg.food.caption, foodId);
 }
 
+// Changes the colours of the creature already on screen. No re-render, so it is instant.
+function recolourLive(id, body, accent) {
+  const st = viewers[stages[id].refs.viewerId];
+  if (!st || !st.colourMats) return false;
+  const { body: bodyMat, accent: accentMat, keepBodyWhite } = st.colourMats;
+  if (!keepBodyWhite) bodyMat.color.set(body);
+  accentMat.color.set(accent);
+  return true;
+}
+
 function setMessage(id, text) {
   const node = $(stages[id].cfg.message);
   if (node) node.textContent = text;
@@ -1528,17 +2184,15 @@ function feedFromStage(id) {
   lastFed[c.name] = Date.now();
   s.busy = true;
   startFeedAnimation(id, result.foodId);
-  setTimeout(() => playSound("eat"), FEED_FLY * 1000);
-  setTimeout(() => playSound("success"), FEED_CHEW_END * 1000);
   setTimeout(() => { s.busy = false; refreshStage(id); }, FEED_LOCK_MS);
 
   let note;
   if (publish({ action: "feed", creature: c.name, food: food.name, foodId: food.id, portion: result.amount, container: applied.containers[0] || null })) note = "Feeding command sent to the ESP32.";
   else note = "Preview only: connect MQTT to dispense from the physical feeder.";
 
-  const text = `${c.name} ate ${portionsText(result.amount)} of ${food.name}. ${portionsText(left)} left in storage.`;
+  const text = `${c.name}: ${portionsText(result.amount)} of ${food.name} given. ${portionsText(left)} left in storage.`;
   const detail = [result.substituted ? `${food.name} was used because the selected food had no stock.` : "", note].filter(Boolean).join(" ");
-  showToast(id, "success", `🍽 ${text}`, detail);
+  showToast(id, "success", text, detail);
   setMessage(id, `${text} ${note}`);
   addActivity(`${c.name} fed ${portionsText(result.amount)} of ${food.name}.`);
   updateCounts();
@@ -1608,21 +2262,6 @@ function tickFeedAnim(st, now) {
       g.remove(a.mesh); disposeObject(a.mesh); a.mesh = null;
     }
   }
-  if (!a.spawned && t >= FEED_FLY) { a.spawned = true; spawnSparkles(st, a, now); }
-
-  if (!a.reduced) {
-    if (t >= FEED_FLY && t < FEED_CHEW_END) {
-      const c = Math.sin((t - FEED_FLY) * Math.PI * 2 * 3);
-      g.scale.set(1 + .03 * c, 1 - .025 * c, 1 + .03 * c);
-      g.position.y = Math.max(0, c) * .05;
-    } else if (t >= FEED_CHEW_END && t < FEED_POP_END) {
-      const p = (t - FEED_CHEW_END) / (FEED_POP_END - FEED_CHEW_END);
-      g.scale.setScalar(1 + .07 * Math.sin(p * Math.PI));
-      g.position.y = 0;
-    } else if (t >= FEED_POP_END && g.scale.x !== 1) {
-      g.scale.setScalar(1); g.position.y = 0;
-    }
-  }
 
   a.sparkles = a.sparkles.filter(p => {
     const age = (now - p.born) / 1000;
@@ -1684,7 +2323,7 @@ function specFromEntry(c) {
 const COLLECTION_FOR_SHAPE = {
   Fish: "Fish", Reptile: "Reptile", Amphibian: "Amphibian", Mammal: "Mammal", Bird: "Bird",
   Insect: "Invertebrate", Spider: "Invertebrate", Crab: "Invertebrate",
-  Dinosaur: "Dinosaurs", Dragon: "Dragons", Monster: "Monsters"
+  Dinosaur: "Dinosaurs", Dragon: "Dragons", Monster: "Monsters", Shark: "Sharks"
 };
 // Adds a saved custom creature to its collection so it appears in that list and can be fed there.
 // Returns false (and changes nothing) if the name is already used in that collection.
@@ -1862,7 +2501,7 @@ function renderFood(viewerId, captionId, foodId) {
     renderer.render(scene, camera);
   };
   animate();
-  if ($(captionId)) $(captionId).textContent = `${food.name} · ${FOOD_CATEGORIES[food.category] || "Food"}${food.sim ? " · simulation item" : ""}`;
+  if ($(captionId)) $(captionId).textContent = `${food.name}: ${food.desc || FOOD_CATEGORIES[food.category] || "Food"}${food.sim ? " (simulation item)" : ""}`;
 }
 
 /* Diet config check: logs any creature with no diet or a food that does not exist. */
@@ -1880,6 +2519,13 @@ document.addEventListener("DOMContentLoaded", () => {
   loadState();
   markNav("dashboard");
   renderSoundToggle();
+  fillAiGroups();
+  fillCreatureFinder();
+  $("creatureFinder").addEventListener("change", () => openCreature($("creatureFinder").value));
+  $("creatureFinder").addEventListener("keydown", e => { if (e.key === "Enter") openCreature($("creatureFinder").value); });
+  document.querySelectorAll("[data-ai]").forEach(b => b.addEventListener("click", () => askAi(b.dataset.ai)));
+  $("aiAsk").addEventListener("click", () => askAi($("aiQuestion").value));
+  $("aiQuestion").addEventListener("keydown", e => { if (e.key === "Enter") askAi($("aiQuestion").value); });
   $("soundToggle").addEventListener("click", () => {
     soundOn = !soundOn;
     try { localStorage.setItem("aquafeed.sound", soundOn ? "on" : "off"); } catch (e) { /* storage unavailable */ }
@@ -1899,6 +2545,99 @@ document.addEventListener("DOMContentLoaded", () => {
   ["broker", "username", "topic"].forEach(key => $(key).addEventListener("change", saveState));
   window.addEventListener("resize", () => Object.values(viewers).forEach(v => v.resize?.()));
 });
+
+const skinCache = {};
+function skinTexture(kind) {
+  if (skinCache[kind] !== undefined) return skinCache[kind];
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 256;
+  const g = canvas.getContext("2d");
+  if (!g) { skinCache[kind] = null; return null; }
+  let seed = 7;
+  for (const ch of kind) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0;
+  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  g.fillStyle = "#ffffff";
+  g.fillRect(0, 0, 256, 256);
+  if (kind === "scales") {
+    // overlapping fish scales: rows of arcs
+    for (let row = 0; row < 16; row++) {
+      for (let col = -1; col < 10; col++) {
+        const x = col * 26 + (row % 2) * 13, y = row * 16;
+        g.strokeStyle = "rgba(20,40,60,0.28)"; g.lineWidth = 2;
+        g.beginPath(); g.arc(x, y, 13, 0, Math.PI); g.stroke();
+      }
+    }
+  } else if (kind === "reptile") {
+    // small irregular scale plates
+    for (let i = 0; i < 420; i++) {
+      g.fillStyle = `rgba(0,0,0,${0.04 + rnd() * 0.1})`;
+      g.beginPath(); g.arc(rnd() * 256, rnd() * 256, 2 + rnd() * 5, 0, Math.PI * 2); g.fill();
+    }
+  } else if (kind === "spots") {
+    // amphibian mottling
+    for (let i = 0; i < 90; i++) {
+      g.fillStyle = `rgba(20,50,20,${0.08 + rnd() * 0.12})`;
+      g.beginPath(); g.arc(rnd() * 256, rnd() * 256, 6 + rnd() * 14, 0, Math.PI * 2); g.fill();
+    }
+  } else if (kind === "fur") {
+    // short fur strokes
+    for (let i = 0; i < 1600; i++) {
+      g.strokeStyle = `rgba(90,60,35,${0.05 + rnd() * 0.08})`; g.lineWidth = 1;
+      const x = rnd() * 256, y = rnd() * 256;
+      g.beginPath(); g.moveTo(x, y); g.lineTo(x + rnd() * 4 - 2, y + 3 + rnd() * 4); g.stroke();
+    }
+  } else if (kind === "feathers") {
+    // feather barbs
+    for (let i = 0; i < 620; i++) {
+      g.strokeStyle = `rgba(0,0,0,${0.04 + rnd() * 0.09})`; g.lineWidth = 1.2;
+      const x = rnd() * 256, y = rnd() * 256;
+      g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 6, y + 4, x + 12, y + 10); g.stroke();
+    }
+  } else {
+    // generic mottled surface (insects, crabs, spiders, monsters)
+    for (let i = 0; i < 200; i++) {
+      g.fillStyle = `rgba(0,0,0,${0.03 + rnd() * 0.08})`;
+      g.fillRect(rnd() * 256, rnd() * 256, 3 + rnd() * 6, 3 + rnd() * 6);
+    }
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(2, 2);
+  skinCache[kind] = tex;
+  return tex;
+}
+const patternCache = {};
+function patternTexture(name) {
+  if (patternCache[name] !== undefined) return patternCache[name];
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 256;
+  const g = canvas.getContext("2d");
+  if (!g) { patternCache[name] = null; return null; }
+  if (name === "rainbow") {
+    for (let x = 0; x < 256; x++) { g.fillStyle = `hsl(${Math.round(x / 256 * 300)},85%,58%)`; g.fillRect(x, 0, 1, 256); }
+  } else if (name === "stripes") {
+    g.fillStyle = "#ffffff"; g.fillRect(0, 0, 256, 256);
+    g.fillStyle = "rgba(20,20,30,0.75)";
+    for (let x = 0; x < 256; x += 42) g.fillRect(x, 0, 18, 256);
+  } else if (name === "spots") {
+    g.fillStyle = "#ffffff"; g.fillRect(0, 0, 256, 256);
+    g.fillStyle = "rgba(20,20,30,0.7)";
+    for (let i = 0; i < 26; i++) { g.beginPath(); g.arc((i * 97) % 256, (i * 53) % 256, 9 + (i % 4) * 3, 0, Math.PI * 2); g.fill(); }
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(2, 2);
+  patternCache[name] = tex;
+  return tex;
+}
+function skinKindFor(type) {
+  if (type === "fish" || type === "shark") return "scales";
+  if (type === "amphibian" || type === "frog" || type === "newt" || type === "axolotl") return "spots";
+  if (type === "mammal" || type === "wolf") return "fur";
+  if (type === "bird") return "feathers";
+  if (type === "insect" || type === "spider" || type === "crab") return "mottle";
+  return "reptile";
+}
 
 function renderCreature(viewerId,captionId,spec,name,isCustom=false) {
   const host=$(viewerId); if (!host || !window.THREE) { if ($(captionId)) $(captionId).textContent="3D preview requires Three.js and an internet connection."; return; }
@@ -1923,6 +2662,8 @@ function renderCreature(viewerId,captionId,spec,name,isCustom=false) {
   const fin=(parent,m,x,y,z,scale=1,rot=0)=>{const o=new THREE.Mesh(new THREE.ConeGeometry(.42,1.05,4),m);o.position.set(x,y,z);o.rotation.z=rot;o.scale.set(scale,.75*scale,.12);o.castShadow=true;parent.add(o);return o;};
   const eyes=(x=0.78,y=.52,z=.38)=>{for(const s of [-1,1]){ell(group,eyeMat,x,y,s*z,.15,.15,.09,32);ell(group,eyeIris,x+.045,y,s*(z+.05),.1,.1,.05,24);ell(group,pupil,x+.08,y,s*(z+.08),.052,.06,.03,16);ell(group,glint,x+.1,y+.045,s*(z+.1),.018,.018,.012,8);}};
   const type=(spec.kind||"fish").toLowerCase();
+  const skin=skinTexture(skinKindFor(type));
+  if(skin){ bodyMat.map=skin; bodyMat.needsUpdate=true; }
   const fishLike=["fish","axolotl"].includes(type);
   if (fishLike) {
     ell(group,bodyMat,0,0,0,1.35,.62,.55); ell(group,bellyMat,.12,-.31,0,.86,.24,.43);
@@ -2011,6 +2752,25 @@ function renderCreature(viewerId,captionId,spec,name,isCustom=false) {
       for(let i=0;i<3;i++) limb(group,bodyMat,[-.3+i*.25,-.2,s*.5],[-.3+i*.25,-.5,s*1.0],.06);
     }
     eyes(.6,.4,.22);
+  } else if (type==="shark") {
+    // Shark: streamlined body, dorsal fin, tail fin, pectoral fins, snout
+    ell(group,bodyMat,0,0,0,1.3,.42,.42,32); ell(group,bellyMat,.1,-.22,0,.95,.18,.36,24);
+    ell(group,bodyMat,1.05,-.03,0,.5,.3,.3,24);
+    cone(group,accent,-.1,.72,0,.2,.02,.5,0);
+    cone(group,accent,-1.2,.4,0,.16,.02,.6,Math.PI/2+.35);
+    cone(group,accent,-1.25,-.2,0,.1,.02,.35,Math.PI/2-.4);
+    for(const s of [-1,1]) ell(group,accent,.35,-.3,s*.5,.42,.05,.22,16);
+    for(const s of [-1,1]) ell(group,dark,.45,-.05,s*.34,.2,.02,.12,12);
+    eyes(.85,.14,.3);
+  } else if (type==="wolf") {
+    // Wolf: lean body, long legs, narrow snout, upright ears, bushy tail held low
+    ell(group,bodyMat,0,.12,0,1.0,.46,.4,32); ell(group,bellyMat,.1,-.05,0,.75,.18,.32,24);
+    ell(group,bodyMat,.95,.42,0,.42,.36,.34,24); ell(group,bodyMat,1.38,.3,0,.42,.18,.16,20);
+    ell(group,dark,1.78,.32,0,.08,.07,.07,12);
+    for(const s of [-1,1]) cone(group,accent,.82,.86,s*.2,.13,.04,.36,0);
+    for(const s of [-1,1]) for(const x of [-.5,.55]) limb(group,bodyMat,[x,-.1,s*.24],[x+.05,-1.0,s*.26],.1);
+    limb(group,accent,[-.95,.18,0],[-1.7,-.1,0],.12);
+    eyes(1.0,.5,.2);
   } else {
     // Dinosaur / theropod / herbivore / mutant / monster body plan
     const long = ["longneck","spino"].includes(type);
@@ -2037,18 +2797,51 @@ function renderCreature(viewerId,captionId,spec,name,isCustom=false) {
     if(type==="indominus"){for(let i=0;i<5;i++)ell(group,accent,-.7+i*.32,.35,.54,.11,.07,.035);}
   }
   if (isCustom && spec.description) {
-    const d=spec.description.toLowerCase();
-    if(d.includes("horn")){cone(group,accent,1.2,1.05,.18,.14,.03,.55,.4);cone(group,accent,1.2,1.05,-.18,.14,.03,.55,.4);}
-    if(d.includes("spike")||d.includes("spiky"))for(let i=0;i<5;i++)cone(group,accent,-.5+i*.28,.65,0,.13,.03,.4);
-    if(d.includes("wing") && !["dragon","pterosaur"].includes(type))for(let s of [-1,1]){const w=ell(group,accent,-.1,.45,s*.8,.65,.12,.42);w.rotation.z=s*.5;}
-    if(d.includes("long tail"))cone(group,accent,-1.9,.05,0,.15,.02,1.4,-Math.PI/2);
+    const f = window.CreatureAI.describe(spec.description);
+    const trim = f.accentColour ? mat(f.accentColour, .5) : accent;
+    // Body pattern: rainbow, stripes or spots replace the scale texture
+    if (f.rainbow || f.stripes || f.spots) {
+      const pattern = patternTexture(f.rainbow ? "rainbow" : f.stripes ? "stripes" : "spots");
+      if (pattern) {
+        bodyMat.map = pattern; bodyMat.needsUpdate = true;
+        if (f.rainbow) bodyMat.color.set(0xffffff);
+      }
+    }
+    if (f.glow) { bodyMat.emissive = new THREE.Color(0x3fd0ff); bodyMat.emissiveIntensity = .45; }
+    // Horns
+    if (f.horns === 1) cone(group, trim, 1.2, 1.05, 0, .14, .03, .55, .4);
+    if (f.horns === 2) { cone(group, trim, 1.2, 1.05, .18, .14, .03, .55, .4); cone(group, trim, 1.2, 1.05, -.18, .14, .03, .55, .4); }
+    // Spikes: razor spikes are thin, flat, metallic blades; normal spikes are round cones
+    if (f.spikes === "razor") {
+      const blade = mat(0xe2e8f0, .25, .6);
+      for (let i = 0; i < 7; i++) {
+        const b = new THREE.Mesh(new THREE.ConeGeometry(.16, .95, 4), blade);
+        b.position.set(-.75 + i * .25, .72 - Math.abs(i - 3) * .05, 0);
+        b.scale.set(1, 1, .16);
+        b.castShadow = true;
+        group.add(b);
+      }
+    } else if (f.spikes === "normal") {
+      for (let i = 0; i < 5; i++) cone(group, trim, -.5 + i * .28, .65, 0, .13, .03, .4);
+    }
+    // Crest or frill along the back
+    if (f.crest) for (let i = 0; i < 6; i++) ell(group, trim, -.5 + i * .22, .75, 0, .12, .28, .05);
+    // Dorsal fin
+    if (f.fins) cone(group, trim, -.2, .62, 0, .22, .02, .6, 0);
+    // Wings (not for dragons or pterosaurs, which already have wings)
+    if (f.wings && !["dragon", "pterosaur"].includes(type)) for (const s of [-1, 1]) { const w = ell(group, trim, -.1, .45, s * .8, .65, .12, .42); w.rotation.z = s * .5; }
+    // Long tail
+    if (f.longTail) cone(group, trim, -1.9, .05, 0, .15, .02, 1.4, -Math.PI / 2);
+    // Bigger eyes: a second ring of white around each eye
+    if (f.bigEyes) for (const s of [-1, 1]) ell(group, eyeMat, .8, .5, s * .42, .2, .2, .05, 24);
   }
   const bodyBox=new THREE.Box3().setFromObject(group); const bodySize=bodyBox.getSize(new THREE.Vector3());
   const mouth={x:bodyBox.max.x*.9, y:bodyBox.min.y+bodySize.y*.6};
   group.rotation.y=-.35;
   const floor=new THREE.Mesh(new THREE.CircleGeometry(2.6,48),new THREE.MeshBasicMaterial({color:0x17334a,transparent:true,opacity:.45}));floor.rotation.x=-Math.PI/2;floor.position.y=-1.35;group.add(floor);
   const contact=new THREE.Mesh(new THREE.CircleGeometry(1.4,40),new THREE.MeshBasicMaterial({color:0x06121d,transparent:true,opacity:.22}));contact.rotation.x=-Math.PI/2;contact.position.y=-1.34;contact.scale.set(1.3,1,.8);group.add(contact);
-  const state={scene,camera,renderer,group,host,frame:0,mouth,feedAnim:null,reject:null};
+  const state={scene,camera,renderer,group,host,frame:0,mouth,feedAnim:null,reject:null,
+    colourMats:{body:bodyMat,accent:accent,keepBodyWhite:Boolean(isCustom&&spec.description&&window.CreatureAI.describe(spec.description).rainbow)}};
   viewers[viewerId]=state;
   const resize=()=>{const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();};
   resize(); state.resize=resize;
@@ -2058,7 +2851,7 @@ function renderCreature(viewerId,captionId,spec,name,isCustom=false) {
   renderer.domElement.addEventListener("pointermove",e=>{if(dragging){group.rotation.y+=(e.clientX-lastX)*.012;lastX=e.clientX;}});
   const animate=()=>{if(viewers[viewerId]!==state)return;state.frame=requestAnimationFrame(animate);if(!dragging)group.rotation.y+=.003;tickFeedAnim(state,performance.now());renderer.render(scene,camera);};
   animate();
-  if($(captionId)) $(captionId).textContent=`${name} · Interactive procedural 3D model. Drag to rotate.`;
+  if($(captionId)) $(captionId).textContent=`${name} · 3D model. Drag to rotate.`;
 }
 
 })();
